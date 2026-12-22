@@ -7,6 +7,9 @@ import {
 import TransferForm from '../components/TransferForm';
 import TransferList from '../components/TransferList';
 import RatesCredit from '../components/RatesCredit';
+import {
+  ACCOUNT_ICONS, DEFAULT_ACCOUNT_ICON, splitAccountLabel, accountLabel, ROLLOVER_LABEL, MONTH_LABEL,
+} from '../categories';
 
 export default function SavingsScreen() {
   const { fmt, currency, convert, convertBetween } = useCurrency();
@@ -17,6 +20,7 @@ export default function SavingsScreen() {
   const [loading, setLoading] = useState(true);
 
   const [label, setLabel] = useState('');
+  const [icon, setIcon] = useState(DEFAULT_ACCOUNT_ICON);
   const [amount, setAmount] = useState('');
   const [selectedCurrency, setSelectedCurrency] = useState(currency);
   const [editingId, setEditingId] = useState(null);
@@ -76,10 +80,10 @@ export default function SavingsScreen() {
   }, [current, transfers, convert]);
 
   const accountOptions = accounts.map((a) => ({
-    key: a.id, id: a.id, kind: 'account', label: a.label, currency: a.currency || 'USD', available: Number(a.amount),
+    key: a.id, id: a.id, kind: 'account', label: accountLabel(a.label), currency: a.currency || 'USD', available: Number(a.amount),
   }));
-  const rolloverOption = { key: 'rollover', kind: 'rollover', label: 'Rolled-over savings', available: monthlySavings };
-  const monthOption = { key: 'month', kind: 'month', label: "This month's income", available: monthAvailable };
+  const rolloverOption = { key: 'rollover', kind: 'rollover', label: ROLLOVER_LABEL, available: monthlySavings };
+  const monthOption = { key: 'month', kind: 'month', label: MONTH_LABEL, available: monthAvailable };
 
   useEffect(() => {
     if (editingId) {
@@ -93,6 +97,7 @@ export default function SavingsScreen() {
 
   const resetForm = () => { 
     setLabel(''); 
+    setIcon(DEFAULT_ACCOUNT_ICON);
     setAmount(''); 
     setSelectedCurrency(currency);
     setEditingId(null); 
@@ -100,7 +105,9 @@ export default function SavingsScreen() {
 
   const onStartEdit = (item) => {
     setEditingId(item.id);
-    setLabel(item.label);
+    const parts = splitAccountLabel(item.label);
+    setLabel(parts.name);
+    setIcon(parts.icon);
     setAmount(String(item.amount));
     setSelectedCurrency(item.currency || currency);
   };
@@ -109,8 +116,8 @@ export default function SavingsScreen() {
     const amt = parseFloat(amount);
     if (!label.trim() || isNaN(amt)) { setError('Enter a name and a valid amount'); return; }
     setError('');
-    if (editingId) await updateSavingsAccount(editingId, label.trim(), amt, selectedCurrency);
-    else await addSavingsAccount(label.trim(), amt, selectedCurrency);
+    if (editingId) await updateSavingsAccount(editingId, `${icon} ${label.trim()}`, amt, selectedCurrency);
+    else await addSavingsAccount(`${icon} ${label.trim()}`, amt, selectedCurrency);
     resetForm();
     reload();
   };
@@ -130,16 +137,16 @@ export default function SavingsScreen() {
 
       <div className="savings-stats-row">
         <div className="savings-stat">
-          <div className="label">Rolled over from months</div>
+          <div className="label">♻️ Rolled over from months</div>
           <div className="value">{fmt(monthlySavings)}</div>
         </div>
         <div className="savings-stat">
-          <div className="label">Other accounts</div>
+          <div className="label">🏦 Other accounts</div>
           <div className="value">{fmt(accountsTotal)}</div>
         </div>
       </div>
       <div className="savings-total-row">
-        <span className="label">Combined total</span>
+        <span className="label">💰 Combined total</span>
         <span className="value">{fmt(monthlySavings + accountsTotal)}</span>
       </div>
 
@@ -171,7 +178,7 @@ export default function SavingsScreen() {
             <h3 style={{ fontSize: 14, color: '#888', marginBottom: 8, textTransform: 'uppercase' }}>{curr}</h3>
             {items.map((item) => (
               <button key={item.id} className="row-item" onClick={() => onStartEdit(item)}>
-                <span>{item.label}</span>
+                <span>{accountLabel(item.label)}</span>
                 <span className="row-right">
                   <span>{fmt(item.amount, item.currency || curr)}</span>
                   <span role="button" tabIndex={0} className="remove-btn" onClick={(e) => { e.stopPropagation(); onDelete(item.id); }}>×</span>
@@ -181,6 +188,11 @@ export default function SavingsScreen() {
           </div>
         ))}
         <div className="form-container" style={{ marginTop: 24, paddingTop: 24, borderTop: '1px solid #eee' }}>
+          <div className="category-row" role="group" aria-label="Icon">
+            {Object.entries(ACCOUNT_ICONS).map(([i, name]) => (
+              <button key={i} type="button" className={`chip pill ${i === icon ? 'active' : ''}`} aria-pressed={i === icon} onClick={() => setIcon(i)}>{i} {name}</button>
+            ))}
+          </div>
           <div className="form-row">
             <input placeholder="e.g. Emergency fund, Brokerage…" value={label} onChange={(e) => setLabel(e.target.value)} />
           </div>

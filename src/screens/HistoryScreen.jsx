@@ -7,7 +7,7 @@ import {
   reopenMonth, getTransfers,
 } from '../db';
 import { formatDayMonth } from '../formatDate';
-import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, incomeLabel, expenseLabel } from '../categories';
+import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, incomeLabel, expenseLabel, transferLabel } from '../categories';
 import { CURRENCY_CODES } from '../currency';
 
 export default function HistoryScreen({ onReopenMonth }) {
@@ -183,7 +183,7 @@ export default function HistoryScreen({ onReopenMonth }) {
                 {moved.length > 0 && <div className="sub-title" style={{ marginTop: 10 }}>Moved to accounts</div>}
                 {moved.map((t) => (
                   <div key={t.id} className="entry-row">
-                    <span className="entry-main"><span className="entry-date">{formatDayMonth(t.created_at)}</span>{t.to_label}</span>
+                    <span className="entry-main"><span className="entry-date">{formatDayMonth(t.created_at)}</span>{transferLabel(t.to_kind, t.to_label)}</span>
                     <span>{fmt(t.amount, t.currency)}</span>
                   </div>
                 ))}

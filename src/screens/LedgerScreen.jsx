@@ -13,7 +13,7 @@ import TransferForm from '../components/TransferForm';
 import TransferList from '../components/TransferList';
 import RatesCredit from '../components/RatesCredit';
 import { formatDayMonth } from '../formatDate';
-import { INCOME_CATEGORIES, EXPENSE_CATEGORIES as CATEGORIES, incomeLabel, expenseLabel } from '../categories';
+import { INCOME_CATEGORIES, EXPENSE_CATEGORIES as CATEGORIES, incomeLabel, expenseLabel, accountLabel, MONTH_LABEL } from '../categories';
 
 
 export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
@@ -74,7 +74,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
   const expenseTotal = expenses.reduce((s, r) => s + convert(Number(r.amount), r.currency || 'USD'), 0);
   const movedTotal = transfers.reduce((s, t) => s + convert(Number(t.amount), t.currency), 0);
   const balance = incomeTotal - expenseTotal - movedTotal;
-  const accountTargets = accounts.map((a) => ({ key: a.id, id: a.id, kind: 'account', label: a.label, currency: a.currency || 'USD' }));
+  const accountTargets = accounts.map((a) => ({ key: a.id, id: a.id, kind: 'account', label: accountLabel(a.label), currency: a.currency || 'USD' }));
 
   const resetIncomeForm = () => { setIncCategory(INCOME_CATEGORIES[0]); setIncSource(''); setIncAmount(''); setIncCurrency('USD'); setEditingIncomeId(null); };
   const resetExpenseForm = () => { setExpAmount(''); setExpNote(''); setExpCategory(CATEGORIES[0]); setExpCurrency('USD'); setEditingExpenseId(null); };
@@ -242,7 +242,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
           <TransferList transfers={transfers} onChange={() => reload(false)} />
           {!selectedMonth.closed && (
             <TransferForm
-              sources={[{ key: 'month', kind: 'month', label: "This month's income", available: balance }]}
+              sources={[{ key: 'month', kind: 'month', label: MONTH_LABEL, available: balance }]}
               destinations={accountTargets}
               monthId={selectedMonth.id}
               currency={currency} convert={convert} convertBetween={convertBetween} fmt={fmt}
