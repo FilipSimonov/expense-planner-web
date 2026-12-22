@@ -81,6 +81,19 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
   const expenseTotal = expenses.reduce((s, r) => s + convert(Number(r.amount), r.currency || 'USD'), 0);
   const movedTotal = transfers.reduce((s, t) => s + convert(Number(t.amount), t.currency), 0);
   const balance = incomeTotal - expenseTotal - movedTotal;
+  // Income, then expenses, then moves; within each, by category in the order the
+  // category chips show them, and the biggest amount first within a category.
+  const KIND_ORDER = { income: 0, expense: 1, transfer: 2 };
+  const categoryRank = (item) => {
+    const list = item.kind === 'income' ? INCOME_CATEGORIES : item.kind === 'expense' ? CATEGORIES : [];
+    const i = list.indexOf(item.category);
+    return i === -1 ? list.length : i;
+  };
+  const sortedRecurring = [...recurring].sort((a, b) =>
+    KIND_ORDER[a.kind] - KIND_ORDER[b.kind]
+    || categoryRank(a) - categoryRank(b)
+    || a.category.localeCompare(b.category)
+    || convert(Number(b.amount), b.currency || 'USD') - convert(Number(a.amount), a.currency || 'USD'));
   const accountTargets = accounts.map((a) => ({ key: a.id, id: a.id, kind: 'account', label: accountLabel(a.label), currency: a.currency || 'USD' }));
 
   const resetIncomeForm = () => { setIncCategory(INCOME_CATEGORIES[0]); setIncSource(''); setIncAmount(''); setIncCurrency('USD'); setIncRepeat(false); setEditingIncomeId(null); };
@@ -206,7 +219,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
         {income.length === 0 && <p className="empty">No income logged yet.</p>}
         {income.map((item) => (
           <button key={item.id} className="row-item" onClick={() => onStartEditIncome(item)}>
-            <span>{item.recurring_id && <span className="recurring-mark" title="Repeats every month">↻</span>}{incomeLabel(item.category)}{item.source ? ` — ${item.source}` : ''}</span>
+            <span><span className="entry-date">{formatDayMonth(item.created_at)}</span>{item.recurring_id && <span className="recurring-mark" title="Repeats every month">↻</span>}{incomeLabel(item.category)}{item.source ? ` — ${item.source}` : ''}</span>
             <span className="row-right">
               <span>{fmt(item.amount, item.currency || 'USD')}</span>
               <span
@@ -283,7 +296,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
         <div className="section">
           <h2>Recurring</h2>
           <p className="hint">Added automatically to each new month. Deleting one here doesn't remove entries already added.</p>
-          {recurring.map((item) => (
+          {sortedRecurring.map((item) => (
             <div key={item.id} className={`row-item recurring-row ${item.active ? '' : 'paused'}`}>
               <span>
                 {item.kind === 'income' && incomeLabel(item.category)}
