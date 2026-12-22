@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from './context/AuthContext';
 import { supabase } from './supabaseClient';
 import AuthScreen from './screens/AuthScreen';
@@ -9,6 +9,7 @@ import HistoryScreen from './screens/HistoryScreen';
 import SavingsScreen from './screens/SavingsScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import { getLastThreeMonths } from './db';
+import LoadError from './components/LoadError';
 import ConsentScreen from './screens/ConsentScreen';
 import LegalPage, { isLegalPath } from './legal/LegalPage';
 import { TERMS_VERSION } from './legal/config';
@@ -18,6 +19,9 @@ export default function App() {
   const [tab, setTab] = useState('ledger');
   const [selectedMonth, setSelectedMonth] = useState(null);
   const [availableMonths, setAvailableMonths] = useState([]);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => { setLoadError(false); setAttempt((n) => n + 1); }, []);
   const [showWelcome, setShowWelcome] = useState(window.location.pathname === '/welcome');
   const [showReset, setShowReset] = useState(window.location.pathname === '/reset-password');
 
@@ -32,10 +36,12 @@ export default function App() {
         }
       } catch (err) {
         console.error('Error loading months:', err);
+        setLoadError(true);
       }
     }
     loadMonths();
-  }, [session]);
+    // Keyed on the user, so a token refresh doesn't jump back to the current month.
+  }, [session?.user?.id, attempt]);
 
   const handleMonthClosed = async (newMonth) => {
     setSelectedMonth(newMonth);
@@ -95,7 +101,9 @@ export default function App() {
   }
 
   if (session !== null && !selectedMonth && availableMonths.length === 0) {
-    return <div className="centered">Loading month data...</div>;
+    return loadError
+      ? <div className="centered"><LoadError onRetry={retry} /></div>
+      : <div className="centered">Loading month data...</div>;
   }
 
   return (

@@ -275,11 +275,11 @@ export async function deleteRecurringItem(id) {
   if (error) throw error;
 }
 
-// Copies every active recurring item into the month. Safe to run twice:
-// an item already added to this month is skipped. convertBetween is needed
-// for moves into an account in another currency; returns the moves that
-// couldn't be made (e.g. no exchange rates right now).
-export async function applyRecurringToMonth(monthId, convertBetween) {
+// Copies every active recurring income and expense into the month. Safe to run
+// twice: an item already added to this month is skipped. Repeating moves to
+// accounts are only marked as waiting; runWaitingMoves makes them once the
+// month's income covers them.
+export async function applyRecurringToMonth(monthId) {
   const items = (await getRecurringItems()).filter((r) => r.active);
   const base = (r) => ({ month_id: monthId, recurring_id: r.id, category: r.category, amount: r.amount, currency: r.currency });
   const income = items.filter((r) => r.kind === 'income').map((r) => ({ ...base(r), source: r.note || '' }));
@@ -293,28 +293,61 @@ export async function applyRecurringToMonth(monthId, convertBetween) {
     const { error } = await supabase.from('expenses').upsert(expenses, opts);
     if (error) throw error;
   }
+  await setWaitingMoves(monthId, items.filter((r) => r.kind === 'transfer').map((r) => r.id));
+}
 
-  const moves = items.filter((r) => r.kind === 'transfer');
-  if (!moves.length) return [];
-  const accounts = await getSavingsAccounts();
-  const failed = [];
-  for (const r of moves) {
+// Which repeating moves haven't been made yet, kept in the user's profile so no
+// database change is needed: { month, ids }.
+export async function getWaitingMoves(monthId) {
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  const waiting = data.user.user_metadata?.waiting_moves;
+  return waiting?.month === monthId ? waiting.ids : [];
+}
+
+export async function setWaitingMoves(monthId, ids) {
+  const { error } = await supabase.auth.updateUser({ data: { waiting_moves: { month: monthId, ids } } });
+  if (error) throw error;
+}
+
+// Makes the waiting moves that the month's balance now covers. convertBetween
+// returns null without exchange rates, and such a move keeps waiting.
+export async function runWaitingMoves(monthId, convertBetween) {
+  const waiting = await getWaitingMoves(monthId);
+  if (!waiting.length) return { made: 0, waiting };
+  const [items, accounts, income, expenses, transfers] = await Promise.all([
+    getRecurringItems(), getSavingsAccounts(),
+    getIncomeForMonth(monthId), getExpensesForMonth(monthId), getTransfers(),
+  ]);
+  const moved = transfers.filter((t) => t.month_id === monthId);
+  const left = [];
+  let made = 0;
+  for (const id of waiting) {
+    const r = items.find((i) => i.id === id);
+    if (!r || moved.some((t) => t.recurring_id === id)) continue; // deleted or already made
     const account = accounts.find((a) => a.id === r.to_account_id);
     const toCurrency = account?.currency || 'USD';
-    const converted = r.currency === toCurrency ? Number(r.amount) : convertBetween?.(Number(r.amount), r.currency, toCurrency);
-    const toAmount = converted == null ? null : Math.round(converted * 100) / 100;
-    if (!account || !(toAmount > 0)) { failed.push(r); continue; }
+    const amount = Number(r.amount);
+    // Month balance in the move's currency; NaN if something can't be converted.
+    const total = (rows) => rows.reduce((s, row) => s + (convertBetween(Number(row.amount), row.currency || 'USD', r.currency) ?? NaN), 0);
+    const available = total(income) - total(expenses) - total(moved);
+    const converted = convertBetween(amount, r.currency, toCurrency);
+    const toAmount = converted == null ? NaN : Math.round(converted * 100) / 100;
+    if (!r.active || !account || !(toAmount > 0) || !(available + 0.005 >= amount)) { left.push(id); continue; }
     try {
       await createTransfer({
         from: { kind: 'month' }, to: { kind: 'account', id: account.id }, monthId,
-        amount: Number(r.amount), currency: r.currency, toAmount, toCurrency, recurringId: r.id,
+        amount, currency: r.currency, toAmount, toCurrency, recurringId: id,
       });
+      moved.push({ amount, currency: r.currency, recurring_id: id });
+      made += 1;
     } catch (err) {
       console.error('Recurring move failed:', err);
-      failed.push(r);
+      left.push(id);
     }
   }
-  return failed;
+  if (left.length !== waiting.length) await setWaitingMoves(monthId, left);
+  return { made, waiting: left };
 }
 
 export async function deleteTransfer(id) {

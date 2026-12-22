@@ -191,3 +191,10 @@ button, input { font-family: inherit; }
 /* Stays on the right when the month selector is hidden. */
 .signout-btn { margin-left: auto; }
 .rate-notice { font-size: 12px; color: #993C1D; margin: 0 0 12px; }
+
+.offline-banner {
+  position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 76px); z-index: 50;
+  max-width: 420px; margin: 0 auto; padding: 10px 14px; border-radius: 10px;
+  background: #1F2A24; color: #fff; font-size: 13px; text-align: center;
+}
+.load-error { text-align: center; padding: 40px 16px; }

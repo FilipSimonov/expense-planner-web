@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import StatCard from '../components/StatCard';
 import BudgetDonut from '../components/BudgetDonut';
 import { useCurrency } from '../useCurrency';
@@ -10,11 +10,12 @@ import {
   getExpensesForMonth, addExpense, updateExpense, deleteExpense,
   closeMonth, getSavingsAccounts, getTransfers,
   getRecurringItems, addRecurringItem, updateRecurringItem, setRecurringActive, deleteRecurringItem,
-  applyRecurringToMonth,
+  applyRecurringToMonth, runWaitingMoves, setWaitingMoves,
 } from '../db';
 import TransferForm from '../components/TransferForm';
 import TransferList from '../components/TransferList';
 import RatesCredit from '../components/RatesCredit';
+import LoadError from '../components/LoadError';
 import { useAction } from '../useAction';
 import { formatDayMonth } from '../formatDate';
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES as CATEGORIES, incomeLabel, expenseLabel, accountLabel, MONTH_LABEL } from '../categories';
@@ -28,6 +29,9 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
   const [transfers, setTransfers] = useState([]);
   const [recurring, setRecurring] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [waiting, setWaiting] = useState([]);
+  const waitingQueue = useRef(Promise.resolve());
 
   const [incCategory, setIncCategory] = useState(INCOME_CATEGORIES[0]);
   const [incSource, setIncSource] = useState('');
@@ -55,23 +59,44 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
 
   const reload = useCallback(async (showLoading = true) => {
     if (!selectedMonth) return;
-    if (showLoading) setLoading(true);
-    const [inc, exp, accs, moves, recs] = await Promise.all([
-      getIncomeForMonth(selectedMonth.id),
-      getExpensesForMonth(selectedMonth.id),
-      getSavingsAccounts(),
-      getTransfers(),
-      getRecurringItems(),
-    ]);
-    setAccounts(accs);
-    setRecurring(recs);
-    setTransfers(moves.filter((t) => t.month_id === selectedMonth.id));
-    setIncome(inc);
-    setExpenses(exp);
+    if (showLoading) { setLoading(true); setLoadError(false); }
+    try {
+      const [inc, exp, accs, moves, recs] = await Promise.all([
+        getIncomeForMonth(selectedMonth.id),
+        getExpensesForMonth(selectedMonth.id),
+        getSavingsAccounts(),
+        getTransfers(),
+        getRecurringItems(),
+      ]);
+      setAccounts(accs);
+      setRecurring(recs);
+      setTransfers(moves.filter((t) => t.month_id === selectedMonth.id));
+      setIncome(inc);
+      setExpenses(exp);
+    } catch (err) {
+      if (!showLoading) throw err;
+      console.error('Loading the month failed:', err);
+      setLoadError(true);
+    }
     if (showLoading) setLoading(false);
   }, [selectedMonth]);
 
   useEffect(() => { reload(); }, [reload]);
+
+  // Make waiting repeat moves as soon as the month's income covers them. Queued,
+  // so two runs never overlap.
+  useEffect(() => {
+    if (loading || loadError || !selectedMonth || selectedMonth.closed) { setWaiting([]); return; }
+    waitingQueue.current = waitingQueue.current.then(async () => {
+      try {
+        const result = await runWaitingMoves(selectedMonth.id, convertBetween);
+        setWaiting(result.waiting);
+        if (result.made) await reload(false);
+      } catch (err) {
+        console.error('Waiting moves failed:', err);
+      }
+    });
+  }, [loading, loadError, selectedMonth, income, expenses, recurring, convertBetween, reload]);
 
   useEffect(() => {
     if (editingIncomeId) {
@@ -105,6 +130,13 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
     || a.category.localeCompare(b.category)
     || convert(Number(b.amount), b.currency || 'USD') - convert(Number(a.amount), a.currency || 'USD'));
   const accountTargets = accounts.map((a) => ({ key: a.id, id: a.id, kind: 'account', label: accountLabel(a.label), currency: a.currency || 'USD' }));
+
+  const waitingItems = recurring.filter((r) => r.active && waiting.includes(r.id));
+  const skipWaiting = (id) => runRecurring(async () => {
+    const left = waiting.filter((w) => w !== id);
+    await setWaitingMoves(selectedMonth.id, left);
+    setWaiting(left);
+  });
 
   const resetIncomeForm = () => { setIncCategory(INCOME_CATEGORIES[0]); setIncSource(''); setIncAmount(''); setIncCurrency(null); setIncRepeat(false); setEditingIncomeId(null); };
   const resetExpenseForm = () => { setExpAmount(''); setExpNote(''); setExpCategory(CATEGORIES[0]); setExpCurrency(null); setExpRepeat(false); setEditingExpenseId(null); };
@@ -196,41 +228,36 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
 
   const onCloseMonth = async () => {
     if (!selectedMonth) return;
-
-    if (selectedMonth.closed) {
-      const current = await getCurrentMonth();
-      if (onMonthClosed) {
-        onMonthClosed(current);
-      } else {
-        reload(false);
-      }
-      return;
-    }
-
-    const ok = window.confirm(
-      `Close ${selectedMonth?.label}? This archives it and rolls the ${balance < 0 ? 'shortfall' : 'leftover'} into savings. You can undo this from History if you haven't added anything to the new month yet.`
-    );
-    if (!ok) return;
-    const newMonth = await closeMonth();
-    let failed = [];
     try {
-      failed = await applyRecurringToMonth(newMonth.id, convertBetween);
+      if (selectedMonth.closed) {
+        const current = await getCurrentMonth();
+        if (onMonthClosed) onMonthClosed(current);
+        else reload(false);
+        return;
+      }
+
+      const ok = window.confirm(
+        `Close ${selectedMonth?.label}? This archives it and rolls the ${balance < 0 ? 'shortfall' : 'leftover'} into savings. You can undo this from History if you haven't added anything to the new month yet.`
+      );
+      if (!ok) return;
+      const newMonth = await closeMonth();
+      try {
+        await applyRecurringToMonth(newMonth.id);
+      } catch (err) {
+        console.error('Adding recurring items failed:', err);
+        window.alert("The month was closed, but recurring items couldn't all be added. Check the new month and add any missing ones by hand.");
+      }
+      if (newMonth && onMonthClosed) onMonthClosed(newMonth);
+      else reload(false);
     } catch (err) {
-      console.error('Adding recurring items failed:', err);
-      window.alert("The month was closed, but recurring items couldn't be added. Add them by hand for now.");
-    }
-    if (failed.length) {
-      window.alert(`${failed.length} recurring move${failed.length > 1 ? 's' : ''} to accounts couldn't be made (exchange rates unavailable or the account changed). Add ${failed.length > 1 ? 'them' : 'it'} by hand under "Move to accounts".`);
-    }
-    if (newMonth && onMonthClosed) {
-      onMonthClosed(newMonth);
-    } else {
-      reload(false);
+      console.error('Closing the month failed:', err);
+      window.alert("Couldn't do that. Check your connection and try again.");
     }
   };
 
   if (!selectedMonth) return <div className="screen">Please select a month.</div>;
   if (loading) return <div className="screen">Loading…</div>;
+  if (loadError) return <div className="screen"><LoadError onRetry={() => reload()} /></div>;
 
   return (
     <div className="screen">
@@ -338,7 +365,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
       {recurring.length > 0 && (
         <div className="section">
           <h2>Recurring</h2>
-          <p className="hint">Added automatically to each new month. Deleting one here doesn't remove entries already added.</p>
+          <p className="hint">Added automatically to each new month; moves wait until the income covers them. Deleting one here doesn't remove entries already added.</p>
           {sortedRecurring.map((item) => (
             <div key={item.id} className={`row-item recurring-row ${item.active ? '' : 'paused'}`}>
               <span>
@@ -374,6 +401,22 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
           <h2>Move to accounts</h2>
           <p className="hint">Put part of this month's income into one of your accounts. It isn't counted as an expense. To move money between accounts, use Savings and Accounts.</p>
           <TransferList transfers={transfers} onChange={() => reload(false)} />
+          {waitingItems.length > 0 && (
+            <>
+              <div className="sub-title">Waiting for income</div>
+              {waitingItems.map((item) => (
+                <div key={item.id} className="entry-row">
+                  <span className="entry-main">↻ → {accountLabel(accounts.find((a) => a.id === item.to_account_id)?.label || '')}</span>
+                  <span className="row-right">
+                    <span>{fmt(item.amount, item.currency || 'USD')}</span>
+                    <button className="chip" disabled={savingRecurring} onClick={() => skipWaiting(item.id)}>Skip this month</button>
+                  </span>
+                </div>
+              ))}
+              <p className="hint">Moves on its own once this month's income covers it.</p>
+              {!!recError && recurring.length === 0 && <p className="error-text">{recError}</p>}
+            </>
+          )}
           {!selectedMonth.closed && (
             <TransferForm
               sources={[{ key: 'month', kind: 'month', label: MONTH_LABEL, available: balance }]}

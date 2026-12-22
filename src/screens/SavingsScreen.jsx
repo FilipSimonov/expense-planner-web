@@ -8,6 +8,7 @@ import {
 import TransferForm from '../components/TransferForm';
 import TransferList from '../components/TransferList';
 import RatesCredit from '../components/RatesCredit';
+import LoadError from '../components/LoadError';
 import { useAction } from '../useAction';
 import { currencyLabel } from '../currency';
 import {
@@ -21,6 +22,7 @@ export default function SavingsScreen() {
   const [accounts, setAccounts] = useState([]);
   const [surpluses, setSurpluses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const [label, setLabel] = useState('');
   const [icon, setIcon] = useState(DEFAULT_ACCOUNT_ICON);
@@ -46,9 +48,10 @@ export default function SavingsScreen() {
       setCurrent({ id: month.id, ...monthData });
       setAccounts(accs);
       setSurpluses(monthSurpluses || []);
+      setLoadError(false);
     } catch (err) {
       console.error('Failed to reload savings:', err);
-      setError('Failed to load savings data.');
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -139,6 +142,7 @@ export default function SavingsScreen() {
   };
 
   if (loading) return <div className="screen">Loading…</div>;
+  if (loadError) return <div className="screen"><LoadError onRetry={reload} /></div>;
 
   return (
     <div className="screen">

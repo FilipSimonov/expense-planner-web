@@ -15,7 +15,9 @@ export function useAction(setError) {
       await action();
     } catch (err) {
       console.error(err);
-      setError(`Couldn't save that change. ${err.message || 'Check your connection and try again.'}`);
+      setError(navigator.onLine
+        ? `Couldn't save that change. ${err.message || 'Check your connection and try again.'}`
+        : "You're offline, so that wasn't saved.");
     } finally {
       locked.current = false;
       setBusy(false);

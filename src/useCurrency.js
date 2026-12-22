@@ -10,7 +10,7 @@ export function useCurrency() {
   const [isConverting, setIsConverting] = useState(false);
 
   useEffect(() => {
-    getCurrency().then(setCurrencyState);
+    getCurrency().then(setCurrencyState).catch((err) => console.error('Loading the currency failed:', err));
     fetchRatesUSD()
       .then((r) => { setRates(r.rates); setStaleSince(r.staleSince); })
       .catch(() => setRateError(true));
