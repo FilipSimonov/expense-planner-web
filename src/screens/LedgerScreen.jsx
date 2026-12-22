@@ -145,10 +145,8 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
   return (
     <div className="screen">
       <div className="top-bar">
-        <div>
-          <span className="month-label">{selectedMonth?.label}</span>
-          <h1>Expense Planner</h1>
-        </div>
+        <h1 style={{ fontSize: 22, marginBottom: 2 }}>Expense Planner</h1>
+        <p className="hint month-label">{selectedMonth?.label}</p>
         <div className="currency-row">
           {Object.keys(CURRENCY_CODES).map((c) => (
             <button key={c} className={`chip ${c === currency ? 'active' : ''}`} onClick={() => changeCurrency(c)}>{CURRENCY_CODES[c]} ({c})</button>
