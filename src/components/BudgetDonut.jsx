@@ -28,7 +28,7 @@ function computeUsage(incomeTotal, expenseTotal, fmt) {
     return { segments: [{ fraction: 1, color: EMPTY_TRACK }], label: '—', sublabel: 'No income yet', labelColor: '#8A897F' };
   }
   if (incomeTotal === 0 && expenseTotal > 0) {
-    return { segments: [{ fraction: 1, color: RED }], label: fmt(-expenseTotal), sublabel: 'No income logged', labelColor: RED };
+    return { segments: [{ fraction: 1, color: RED }], label: fmt(-expenseTotal), badge: '!', sublabel: 'No income logged', labelColor: RED };
   }
   const pct = (expenseTotal / incomeTotal) * 100;
   const color = usageColor(pct);
@@ -84,9 +84,9 @@ export default function BudgetDonut({ incomeTotal, expenses, fmt, convert, curre
 
   return (
     <>
-      <button className="donut-badge" onClick={() => setVisible(true)} aria-label="Open budget chart">
+      <button className="donut-badge" onClick={() => setVisible(true)} aria-label={`Open budget chart: ${usage.label}, ${usage.sublabel}`}>
         <DonutRing segments={usage.segments} size={44} strokeWidth={6}>
-          <span className="donut-badge-text" style={{ color: usage.labelColor }}>{usage.label}</span>
+          <span className="donut-badge-text" style={{ color: usage.labelColor, fontSize: usage.badge ? 18 : undefined }}>{usage.badge ?? usage.label}</span>
         </DonutRing>
       </button>
 
