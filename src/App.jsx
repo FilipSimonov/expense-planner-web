@@ -101,20 +101,23 @@ export default function App() {
   return (
     <div className="app-shell">
       <div className="top-actions">
-        <div className="month-selector-container">
-          <select 
-            value={selectedMonth?.id || ''} 
-            onChange={(e) => {
-              const month = availableMonths.find(m => m.id === e.target.value);
-              if (month) setSelectedMonth(month);
-            }}
-            className="month-select"
-          >
-            {availableMonths.map(m => (
-              <option key={m.id} value={m.id}>{m.label}</option>
-            ))}
-          </select>
-        </div >
+        {/* Only the Ledger follows the selected month. */}
+        {tab === 'ledger' && (
+          <div className="month-selector-container">
+            <select
+              value={selectedMonth?.id || ''}
+              onChange={(e) => {
+                const month = availableMonths.find(m => m.id === e.target.value);
+                if (month) setSelectedMonth(month);
+              }}
+              className="month-select"
+            >
+              {availableMonths.map(m => (
+                <option key={m.id} value={m.id}>{m.label}</option>
+              ))}
+            </select>
+          </div>
+        )}
         <button className="signout-btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
       </div >
 

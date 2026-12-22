@@ -35,6 +35,7 @@ export default function TransferForm({ sources, destinations, monthId, currency,
     if (converted === null || !(round2(converted) > 0)) { setError("Can't convert currencies right now. Try again shortly."); return; }
     // Accounts compare in their own currency, the others in the global currency.
     const needed = from.kind === 'account' ? amt : convert(amt, fromCurrency);
+    if (!Number.isFinite(needed) || !Number.isFinite(from.available)) { setError("Can't check the balance without exchange rates. Try again shortly."); return; }
     if (needed > from.available + 0.005) { setError('That is more than is available'); return; }
 
     setError('');

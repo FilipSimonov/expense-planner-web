@@ -36,7 +36,7 @@ We do not sell your data, show advertising, use analytics or tracking, or make a
 Some providers process data outside North Macedonia, including in the European Union and the United States. Such transfers are made under the conditions of the Law on Personal Data Protection, such as an adequate level of protection or appropriate contractual safeguards.
 
 ## 5. Cookies and local storage
-We use your browser's local storage only for what the service needs to work: keeping you signed in and caching exchange rates for up to one hour. We set no advertising or analytics cookies.
+We use your browser's local storage only for what the service needs to work: keeping you signed in and saving the latest exchange rates (refreshed hourly, and used for up to 7 days if the rate service can't be reached). We set no advertising or analytics cookies.
 
 ## 6. How long we keep data
 We keep your account data until you delete your account. Deleting it removes your login and your entries from the live database. Copies in provider backups and logs expire on the providers' own schedules.

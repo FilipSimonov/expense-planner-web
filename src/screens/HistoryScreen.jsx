@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useCurrency } from '../useCurrency';
+import RateNotice from '../components/RateNotice';
 import {
   getClosedMonths, getMonthData,
   getIncomeForMonth, updateIncome, deleteIncome,
@@ -12,7 +13,7 @@ import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, incomeLabel, expenseLabel, trans
 import { CURRENCY_CODES } from '../currency';
 
 export default function HistoryScreen({ onReopenMonth }) {
-  const { fmt, convert } = useCurrency();
+  const { fmt, convert, rateError, staleSince } = useCurrency();
   const [months, setMonths] = useState([]);
   const [expandedId, setExpandedId] = useState(null);
   const [error, setError] = useState('');
@@ -106,6 +107,7 @@ export default function HistoryScreen({ onReopenMonth }) {
   return (
     <div className="screen">
       <h1 style={{ fontSize: 22, marginBottom: 16 }}>History</h1>
+      <RateNotice rateError={rateError} staleSince={staleSince} />
       {!!error && <p className="error-text">{error}</p>}
       {months.length === 0 && <p className="empty">No closed months yet. Close a month from the Ledger tab to see it here.</p>}
       {months.map((item, index) => {

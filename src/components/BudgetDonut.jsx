@@ -24,6 +24,9 @@ function usageColor(pct) {
 }
 
 function computeUsage(incomeTotal, expenseTotal, fmt) {
+  if (!Number.isFinite(incomeTotal) || !Number.isFinite(expenseTotal)) {
+    return { segments: [{ fraction: 1, color: EMPTY_TRACK }], label: '—', sublabel: 'Rates unavailable', labelColor: '#8A897F' };
+  }
   if (incomeTotal === 0 && expenseTotal === 0) {
     return { segments: [{ fraction: 1, color: EMPTY_TRACK }], label: '—', sublabel: 'No income yet', labelColor: '#8A897F' };
   }
@@ -48,6 +51,14 @@ function computeCategories(incomeTotal, expenses, convert, currency) {
     byCategory[e.category] = (byCategory[e.category] || 0) + amt;
   });
   const expenseTotal = Object.values(byCategory).reduce((s, v) => s + v, 0);
+  if (!Number.isFinite(incomeTotal) || !Number.isFinite(expenseTotal)) {
+    // Can't size the slices: plain ring, but keep the categories listed.
+    const items = Object.entries(byCategory).map(([category, amount]) => ({
+      category, amount, fraction: 0, color: CATEGORY_COLORS[category] || CATEGORY_COLORS.Other,
+    }));
+    items.push({ category: 'Unspent', amount: 0, fraction: 1, color: EMPTY_TRACK });
+    return { segments: items, overBudget: false, expenseTotal };
+  }
   const overBudget = incomeTotal > 0 && expenseTotal > incomeTotal;
   const baseline = overBudget ? expenseTotal : (incomeTotal > 0 ? incomeTotal : (expenseTotal || 1));
 
@@ -111,7 +122,7 @@ export default function BudgetDonut({ incomeTotal, expenses, fmt, convert, curre
                 ) : (
                   <div className="center-label-wrap">
                     <CenterAmount text={fmt(categories.expenseTotal)} />
-                    <span className="center-sub">{categories.overBudget ? 'over income' : 'spent'}</span>
+                    <span className="center-sub">{categories.overBudget ? 'over income' : Number.isFinite(categories.expenseTotal) ? 'spent' : 'Rates unavailable'}</span>
                   </div>
                 )}
               </DonutRing>

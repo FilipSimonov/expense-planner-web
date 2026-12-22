@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, useMemo } from 'react';
 import StatCard from '../components/StatCard';
 import BudgetDonut from '../components/BudgetDonut';
 import { useCurrency } from '../useCurrency';
+import RateNotice from '../components/RateNotice';
 import { CURRENCY_CODES } from '../currency';
 import {
   getCurrentMonth,
@@ -20,7 +21,7 @@ import { INCOME_CATEGORIES, EXPENSE_CATEGORIES as CATEGORIES, incomeLabel, expen
 
 
 export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
-  const { currency, changeCurrency, fmt, convert, convertBetween, rateError } = useCurrency();
+  const { currency, changeCurrency, fmt, convert, convertBetween, rateError, staleSince } = useCurrency();
   const [income, setIncome] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [accounts, setAccounts] = useState([]);
@@ -252,7 +253,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
         </div>
         <BudgetDonut incomeTotal={incomeTotal} expenses={expenses} fmt={fmt} convert={convert} currency={currency} />
       </div>
-      {rateError && <p className="hint" style={{ marginTop: -8, marginBottom: 12 }}>Couldn't fetch live exchange rates — showing {currency !== '$' ? 'home-currency' : 'unconverted'} amounts.</p>}
+      <RateNotice rateError={rateError} staleSince={staleSince} />
 
       <div className="section">
         <h2>Income</h2>

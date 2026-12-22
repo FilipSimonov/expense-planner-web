@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import { useCurrency } from '../useCurrency';
+import RateNotice from '../components/RateNotice';
 import {
   getSavingsAccounts, addSavingsAccount, updateSavingsAccount, deleteSavingsAccount,
   getSavingsTotal, getTransfers, getCurrentMonth, getMonthData,
@@ -14,7 +15,7 @@ import {
 } from '../categories';
 
 export default function SavingsScreen() {
-  const { fmt, currency, convert, convertBetween } = useCurrency();
+  const { fmt, currency, convert, convertBetween, rateError, staleSince } = useCurrency();
   const [transfers, setTransfers] = useState([]);
   const [current, setCurrent] = useState(null);
   const [accounts, setAccounts] = useState([]);
@@ -143,6 +144,7 @@ export default function SavingsScreen() {
     <div className="screen">
       <h1 style={{ fontSize: 22, marginBottom: 2 }}>Savings and Accounts</h1>
       <p className="hint" style={{ marginBottom: 16 }}>Bank savings, investments, or other money held outside the monthly ledger.</p>
+      <RateNotice rateError={rateError} staleSince={staleSince} />
 
       <div className="savings-stats-row">
         <div className="savings-stat">
