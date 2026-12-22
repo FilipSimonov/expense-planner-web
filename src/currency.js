@@ -1,6 +1,12 @@
 export const CURRENCY_CODES = { 'USD': '$', 'EUR': '€', 'MKD': 'ден', 'GBP': '£' };
 export const HOME_CURRENCY = 'USD';
 
+// "€ (EUR)". Accounts can also be in JPY, which the Ledger doesn't offer.
+export const currencyLabel = (code) => {
+  const sign = CURRENCY_CODES[code] ?? (code === 'JPY' ? '¥' : null);
+  return sign ? `${sign} (${code})` : code;
+};
+
 const CACHE_KEY = 'fx_rates_usd';
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 

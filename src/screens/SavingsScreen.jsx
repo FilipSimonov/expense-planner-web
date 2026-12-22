@@ -7,6 +7,7 @@ import {
 import TransferForm from '../components/TransferForm';
 import TransferList from '../components/TransferList';
 import RatesCredit from '../components/RatesCredit';
+import { currencyLabel } from '../currency';
 import {
   ACCOUNT_ICONS, DEFAULT_ACCOUNT_ICON, splitAccountLabel, accountLabel, ROLLOVER_LABEL, MONTH_LABEL,
 } from '../categories';
@@ -175,7 +176,7 @@ export default function SavingsScreen() {
           return acc;
         }, {})).map(([curr, items]) => (
           <div key={curr} className="currency-group" style={{ marginBottom: 16 }}>
-            <h3 style={{ fontSize: 14, color: '#888', marginBottom: 8, textTransform: 'uppercase' }}>{curr}</h3>
+            <h3 style={{ fontSize: 14, color: '#888', marginBottom: 8, textTransform: 'uppercase' }}>{currencyLabel(curr)}</h3>
             {items.map((item) => (
               <button key={item.id} className="row-item" onClick={() => onStartEdit(item)}>
                 <span>{accountLabel(item.label)}</span>
@@ -199,7 +200,7 @@ export default function SavingsScreen() {
           <div className="form-row">
             <input placeholder="Amount" type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
             <select value={selectedCurrency} onChange={(e) => setSelectedCurrency(e.target.value)} aria-label="Currency">
-              {['USD', 'EUR', 'MKD', 'GBP', 'JPY'].map(c => <option key={c} value={c}>{c}</option>)}
+              {['USD', 'EUR', 'MKD', 'GBP', 'JPY'].map(c => <option key={c} value={c}>{currencyLabel(c)}</option>)}
             </select>
             <button className="add-btn" onClick={onSave}>{editingId ? 'Save' : 'Add'}</button>
           </div>

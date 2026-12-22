@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createTransfer } from '../db';
-import { CURRENCY_CODES } from '../currency';
+import { CURRENCY_CODES, currencyLabel } from '../currency';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -63,17 +63,17 @@ export default function TransferForm({ sources, destinations, monthId, currency,
       <label className="select-label">To
         <select value={to.key} onChange={(e) => setToKey(e.target.value)}>
           {targets.map((d) => (
-            <option key={d.key} value={d.key}>{d.label}{d.currency ? ` (${d.currency})` : ''}</option>
+            <option key={d.key} value={d.key}>{d.label}{d.currency ? ` · ${currencyLabel(d.currency)}` : ''}</option>
           ))}
         </select>
       </label>
       <div className="form-row">
         <input placeholder="Amount" type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
         {from.currency ? (
-          <span className="fixed-currency">{from.currency}</span>
+          <span className="fixed-currency">{currencyLabel(from.currency)}</span>
         ) : (
           <select value={fromCurrency} onChange={(e) => setPicked(e.target.value)} aria-label="Currency">
-            {Object.keys(CURRENCY_CODES).map((c) => <option key={c} value={c}>{c}</option>)}
+            {Object.keys(CURRENCY_CODES).map((c) => <option key={c} value={c}>{currencyLabel(c)}</option>)}
           </select>
         )}
         <button className="add-btn" onClick={submit} disabled={busy}>Move</button>
