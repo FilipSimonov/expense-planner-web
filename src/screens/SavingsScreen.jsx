@@ -7,6 +7,7 @@ import {
 import TransferForm from '../components/TransferForm';
 import TransferList from '../components/TransferList';
 import RatesCredit from '../components/RatesCredit';
+import { useAction } from '../useAction';
 import { currencyLabel } from '../currency';
 import {
   ACCOUNT_ICONS, DEFAULT_ACCOUNT_ICON, splitAccountLabel, accountLabel, ROLLOVER_LABEL, MONTH_LABEL,
@@ -23,9 +24,12 @@ export default function SavingsScreen() {
   const [label, setLabel] = useState('');
   const [icon, setIcon] = useState(DEFAULT_ACCOUNT_ICON);
   const [amount, setAmount] = useState('');
-  const [selectedCurrency, setSelectedCurrency] = useState(currency);
+  // null = follow the currently selected currency.
+  const [pickedCurrency, setSelectedCurrency] = useState(null);
+  const selectedCurrency = pickedCurrency ?? currency;
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState('');
+  const [saving, run] = useAction(setError);
 
     // Loading flag starts true, so later reloads refresh in place without a flash.
   const reload = useCallback(async () => {
@@ -100,7 +104,7 @@ export default function SavingsScreen() {
     setLabel(''); 
     setIcon(DEFAULT_ACCOUNT_ICON);
     setAmount(''); 
-    setSelectedCurrency(currency);
+    setSelectedCurrency(null);
     setEditingId(null); 
   };
 
@@ -113,20 +117,24 @@ export default function SavingsScreen() {
     setSelectedCurrency(item.currency || currency);
   };
 
-  const onSave = async () => {
+  const onSave = () => {
     const amt = parseFloat(amount);
     if (!label.trim() || isNaN(amt)) { setError('Enter a name and a valid amount'); return; }
-    setError('');
-    if (editingId) await updateSavingsAccount(editingId, `${icon} ${label.trim()}`, amt, selectedCurrency);
-    else await addSavingsAccount(`${icon} ${label.trim()}`, amt, selectedCurrency);
-    resetForm();
-    reload();
+    run(async () => {
+      if (editingId) await updateSavingsAccount(editingId, `${icon} ${label.trim()}`, amt, selectedCurrency);
+      else await addSavingsAccount(`${icon} ${label.trim()}`, amt, selectedCurrency);
+      resetForm();
+      await reload();
+    });
   };
 
-  const onDelete = async (id) => {
-    await deleteSavingsAccount(id);
-    if (editingId === id) resetForm();
-    reload();
+  const onDelete = (item) => {
+    if (!window.confirm(`Delete ${accountLabel(item.label)} (${fmt(item.amount, item.currency || 'USD')})? Any repeating move into it will stop.`)) return;
+    run(async () => {
+      await deleteSavingsAccount(item.id);
+      if (editingId === item.id) resetForm();
+      await reload();
+    });
   };
 
   if (loading) return <div className="screen">Loading…</div>;
@@ -182,7 +190,7 @@ export default function SavingsScreen() {
                 <span>{accountLabel(item.label)}</span>
                 <span className="row-right">
                   <span>{fmt(item.amount, item.currency || curr)}</span>
-                  <span role="button" tabIndex={0} className="remove-btn" onClick={(e) => { e.stopPropagation(); onDelete(item.id); }}>×</span>
+                  <span role="button" tabIndex={0} className="remove-btn" onClick={(e) => { e.stopPropagation(); onDelete(item); }}>×</span>
                 </span>
               </button>
             ))}
@@ -202,7 +210,7 @@ export default function SavingsScreen() {
             <select value={selectedCurrency} onChange={(e) => setSelectedCurrency(e.target.value)} aria-label="Currency">
               {['USD', 'EUR', 'MKD', 'GBP', 'JPY'].map(c => <option key={c} value={c}>{currencyLabel(c)}</option>)}
             </select>
-            <button className="add-btn" onClick={onSave}>{editingId ? 'Save' : 'Add'}</button>
+            <button className="add-btn" onClick={onSave} disabled={saving}>{editingId ? 'Save' : 'Add'}</button>
           </div>
           {editingId && <button className="cancel-edit" onClick={resetForm}>Cancel edit</button>}
         </div>

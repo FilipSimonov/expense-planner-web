@@ -14,6 +14,7 @@ import {
 import TransferForm from '../components/TransferForm';
 import TransferList from '../components/TransferList';
 import RatesCredit from '../components/RatesCredit';
+import { useAction } from '../useAction';
 import { formatDayMonth } from '../formatDate';
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES as CATEGORIES, incomeLabel, expenseLabel, accountLabel, MONTH_LABEL } from '../categories';
 
@@ -30,18 +31,26 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
   const [incCategory, setIncCategory] = useState(INCOME_CATEGORIES[0]);
   const [incSource, setIncSource] = useState('');
   const [incAmount, setIncAmount] = useState('');
-  const [incCurrency, setIncCurrency] = useState('USD');
+  // null = follow the currency selected at the top.
+  const [pickedIncCurrency, setIncCurrency] = useState(null);
+  const incCurrency = pickedIncCurrency ?? currency;
   const [editingIncomeId, setEditingIncomeId] = useState(null);
   const [incRepeat, setIncRepeat] = useState(false);
 
   const [expCategory, setExpCategory] = useState(CATEGORIES[0]);
-  const [expCurrency, setExpCurrency] = useState('USD');
+  const [pickedExpCurrency, setExpCurrency] = useState(null);
+  const expCurrency = pickedExpCurrency ?? currency;
   const [expAmount, setExpAmount] = useState('');
   const [expNote, setExpNote] = useState('');
   const [editingExpenseId, setEditingExpenseId] = useState(null);
   const [expRepeat, setExpRepeat] = useState(false);
 
   const [error, setError] = useState('');
+  const [incError, setIncError] = useState('');
+  const [recError, setRecError] = useState('');
+  const [savingIncome, runIncome] = useAction(setIncError);
+  const [savingExpense, runExpense] = useAction(setError);
+  const [savingRecurring, runRecurring] = useAction(setRecError);
 
   const reload = useCallback(async (showLoading = true) => {
     if (!selectedMonth) return;
@@ -96,8 +105,8 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
     || convert(Number(b.amount), b.currency || 'USD') - convert(Number(a.amount), a.currency || 'USD'));
   const accountTargets = accounts.map((a) => ({ key: a.id, id: a.id, kind: 'account', label: accountLabel(a.label), currency: a.currency || 'USD' }));
 
-  const resetIncomeForm = () => { setIncCategory(INCOME_CATEGORIES[0]); setIncSource(''); setIncAmount(''); setIncCurrency('USD'); setIncRepeat(false); setEditingIncomeId(null); };
-  const resetExpenseForm = () => { setExpAmount(''); setExpNote(''); setExpCategory(CATEGORIES[0]); setExpCurrency('USD'); setExpRepeat(false); setEditingExpenseId(null); };
+  const resetIncomeForm = () => { setIncCategory(INCOME_CATEGORIES[0]); setIncSource(''); setIncAmount(''); setIncCurrency(null); setIncRepeat(false); setEditingIncomeId(null); };
+  const resetExpenseForm = () => { setExpAmount(''); setExpNote(''); setExpCategory(CATEGORIES[0]); setExpCurrency(null); setExpRepeat(false); setEditingExpenseId(null); };
 
   const onStartEditIncome = (item) => {
     setEditingIncomeId(item.id);
@@ -126,30 +135,62 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
     return undefined;
   };
 
-  const onSaveIncome = async () => {
-    const amt = parseFloat(incAmount);
-    if (isNaN(amt) || amt <= 0) { setError('Enter a valid amount'); return; }
-    setError('');
-    const current = income.find((i) => i.id === editingIncomeId);
-    const recId = await syncRecurring('income', current?.recurring_id, incRepeat,
-      { category: incCategory, note: incSource.trim(), amount: amt, currency: incCurrency });
-    if (editingIncomeId) await updateIncome(editingIncomeId, incCategory, incSource.trim(), amt, incCurrency, recId);
-    else await addIncome(selectedMonth.id, incCategory, incSource.trim(), amt, incCurrency, recId);
-    resetIncomeForm();
-    reload(false);
+  // If saving the entry fails, remove the recurring item that was just created for it.
+  const saveEntry = async (newRecurringId, save) => {
+    try {
+      await save();
+    } catch (err) {
+      if (newRecurringId) await deleteRecurringItem(newRecurringId);
+      throw err;
+    }
   };
 
-  const onSaveExpense = async () => {
+  const onSaveIncome = () => {
+    const amt = parseFloat(incAmount);
+    if (isNaN(amt) || amt <= 0) { setIncError('Enter a valid amount'); return; }
+    runIncome(async () => {
+      const current = income.find((i) => i.id === editingIncomeId);
+      const recId = await syncRecurring('income', current?.recurring_id, incRepeat,
+        { category: incCategory, note: incSource.trim(), amount: amt, currency: incCurrency });
+      await saveEntry(recId, () => (editingIncomeId
+        ? updateIncome(editingIncomeId, incCategory, incSource.trim(), amt, incCurrency, recId)
+        : addIncome(selectedMonth.id, incCategory, incSource.trim(), amt, incCurrency, recId)));
+      resetIncomeForm();
+      await reload(false);
+    });
+  };
+
+  const onSaveExpense = () => {
     const amt = parseFloat(expAmount);
     if (isNaN(amt) || amt <= 0) { setError('Enter a valid amount'); return; }
-    setError('');
-    const current = expenses.find((e) => e.id === editingExpenseId);
-    const recId = await syncRecurring('expense', current?.recurring_id, expRepeat,
-      { category: expCategory, note: expNote.trim(), amount: amt, currency: expCurrency });
-    if (editingExpenseId) await updateExpense(editingExpenseId, expCategory, amt, expNote.trim(), expCurrency, recId);
-    else await addExpense(selectedMonth.id, expCategory, amt, expNote.trim(), expCurrency, recId);
-    resetExpenseForm();
-    reload(false);
+    runExpense(async () => {
+      const current = expenses.find((e) => e.id === editingExpenseId);
+      const recId = await syncRecurring('expense', current?.recurring_id, expRepeat,
+        { category: expCategory, note: expNote.trim(), amount: amt, currency: expCurrency });
+      await saveEntry(recId, () => (editingExpenseId
+        ? updateExpense(editingExpenseId, expCategory, amt, expNote.trim(), expCurrency, recId)
+        : addExpense(selectedMonth.id, expCategory, amt, expNote.trim(), expCurrency, recId)));
+      resetExpenseForm();
+      await reload(false);
+    });
+  };
+
+  const onDeleteIncome = (item) => {
+    if (!window.confirm(`Delete ${incomeLabel(item.category)} ${fmt(item.amount, item.currency || 'USD')}?`)) return;
+    runIncome(async () => {
+      await deleteIncome(item.id);
+      if (editingIncomeId === item.id) resetIncomeForm();
+      await reload(false);
+    });
+  };
+
+  const onDeleteExpense = (item) => {
+    if (!window.confirm(`Delete ${expenseLabel(item.category)} ${fmt(item.amount, item.currency || 'USD')}?`)) return;
+    runExpense(async () => {
+      await deleteExpense(item.id);
+      if (editingExpenseId === item.id) resetExpenseForm();
+      await reload(false);
+    });
   };
 
   const onCloseMonth = async () => {
@@ -224,7 +265,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
               <span>{fmt(item.amount, item.currency || 'USD')}</span>
               <span
                 role="button" tabIndex={0} className="remove-btn"
-                onClick={async (e) => { e.stopPropagation(); await deleteIncome(item.id); if (editingIncomeId === item.id) resetIncomeForm(); reload(false); }}
+                onClick={(e) => { e.stopPropagation(); onDeleteIncome(item); }}
               >×</span>
             </span>
           </button>
@@ -242,7 +283,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
               <option key={code} value={code}>{symbol} ({code})</option>
             ))}
           </select>
-          <button className="add-btn" onClick={onSaveIncome}>{editingIncomeId ? 'Save' : 'Add'}</button>
+          <button className="add-btn" onClick={onSaveIncome} disabled={savingIncome}>{editingIncomeId ? 'Save' : 'Add'}</button>
         </div>
         {!selectedMonth.closed && (
           <label className="repeat-toggle">
@@ -250,6 +291,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
           </label>
         )}
         {editingIncomeId && <button className="cancel-edit" onClick={resetIncomeForm}>Cancel edit</button>}
+        {!!incError && <p className="error-text">{incError}</p>}
       </div>
 
       <div className="section">
@@ -263,7 +305,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
               <span>{fmt(item.amount, item.currency || 'USD')}</span>
               <span
                 role="button" tabIndex={0} className="remove-btn"
-                onClick={async (e) => { e.stopPropagation(); await deleteExpense(item.id); if (editingExpenseId === item.id) resetExpenseForm(); reload(false); }}
+                onClick={(e) => { e.stopPropagation(); onDeleteExpense(item); }}
               >×</span>
             </span>
           </button>
@@ -281,7 +323,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
               <option key={code} value={code}>{symbol} ({code})</option>
             ))}
           </select>
-          <button className="add-btn" onClick={onSaveExpense}>{editingExpenseId ? 'Save' : 'Add'}</button>
+          <button className="add-btn" onClick={onSaveExpense} disabled={savingExpense}>{editingExpenseId ? 'Save' : 'Add'}</button>
         </div>
         {!selectedMonth.closed && (
           <label className="repeat-toggle">
@@ -308,20 +350,21 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
                 <span style={{ color: { income: '#3B6D11', expense: '#993C1D', transfer: '#2F6F5E' }[item.kind] }}>
                   {{ income: '+', expense: '−', transfer: '' }[item.kind]}{fmt(item.amount, item.currency || 'USD')}
                 </span>
-                <button className="chip" onClick={async () => { await setRecurringActive(item.id, !item.active); reload(false); }}>
+                <button className="chip" disabled={savingRecurring}
+                  onClick={() => runRecurring(async () => { await setRecurringActive(item.id, !item.active); await reload(false); })}>
                   {item.active ? 'Pause' : 'Resume'}
                 </button>
                 <span
                   role="button" tabIndex={0} className="remove-btn"
-                  onClick={async () => {
+                  onClick={() => {
                     if (!window.confirm('Stop repeating this every month?')) return;
-                    await deleteRecurringItem(item.id);
-                    reload(false);
+                    runRecurring(async () => { await deleteRecurringItem(item.id); await reload(false); });
                   }}
                 >×</span>
               </span>
             </div>
           ))}
+          {!!recError && <p className="error-text">{recError}</p>}
         </div>
       )}
 

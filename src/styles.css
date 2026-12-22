@@ -186,3 +186,4 @@ button, input { font-family: inherit; }
 .legal-page h2 { font-size: 16px; margin-top: 24px; }
 .form-row select { border: 1px solid #D8D4C7; border-radius: 8px; padding: 0 8px; background: #FCFBF8; color: #1F2A24; font-size: 14px; }
 .form-row .add-btn { min-height: 37px; }
+.add-btn:disabled, .save-btn:disabled { opacity: 0.6; cursor: default; }

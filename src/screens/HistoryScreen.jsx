@@ -7,6 +7,7 @@ import {
   reopenMonth, getTransfers,
 } from '../db';
 import { formatDayMonth } from '../formatDate';
+import { useAction } from '../useAction';
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, incomeLabel, expenseLabel, transferLabel } from '../categories';
 import { CURRENCY_CODES } from '../currency';
 
@@ -14,6 +15,8 @@ export default function HistoryScreen({ onReopenMonth }) {
   const { fmt, convert } = useCurrency();
   const [months, setMonths] = useState([]);
   const [expandedId, setExpandedId] = useState(null);
+  const [error, setError] = useState('');
+  const [saving, run] = useAction(setError);
   const [transfers, setTransfers] = useState([]);
   const [entries, setEntries] = useState({ income: [], expenses: [] });
   const [editing, setEditing] = useState(null);
@@ -65,24 +68,27 @@ export default function HistoryScreen({ onReopenMonth }) {
   };
   const cancelEdit = () => setEditing(null);
 
-  const saveEdit = async (monthId) => {
+  const saveEdit = (monthId) => {
     const amt = parseFloat(editAmount);
     if (isNaN(amt) || amt <= 0) return;
-    if (editing.type === 'income') {
-      if (!editCategory.trim()) return;
-      await updateIncome(editing.id, editCategory.trim(), editSource.trim(), amt, editCurrency);
-    } else {
-      await updateExpense(editing.id, editCategory, amt, editNote.trim(), editCurrency);
-    }
-    setEditing(null);
-    refreshExpanded(monthId);
+    if (editing.type === 'income' && !editCategory.trim()) return;
+    run(async () => {
+      if (editing.type === 'income') await updateIncome(editing.id, editCategory.trim(), editSource.trim(), amt, editCurrency);
+      else await updateExpense(editing.id, editCategory, amt, editNote.trim(), editCurrency);
+      setEditing(null);
+      await refreshExpanded(monthId);
+    });
   };
 
-  const removeEntry = async (monthId, type, id) => {
-    if (type === 'income') await deleteIncome(id);
-    else await deleteExpense(id);
-    if (editing && editing.id === id) setEditing(null);
-    refreshExpanded(monthId);
+  const removeEntry = (monthId, type, row) => {
+    const name = type === 'income' ? incomeLabel(row.category) : expenseLabel(row.category);
+    if (!window.confirm(`Delete ${name} ${fmt(row.amount, row.currency)}?`)) return;
+    run(async () => {
+      if (type === 'income') await deleteIncome(row.id);
+      else await deleteExpense(row.id);
+      if (editing && editing.id === row.id) setEditing(null);
+      await refreshExpanded(monthId);
+    });
   };
 
   const onReopen = async (monthId, label) => {
@@ -100,6 +106,7 @@ export default function HistoryScreen({ onReopenMonth }) {
   return (
     <div className="screen">
       <h1 style={{ fontSize: 22, marginBottom: 16 }}>History</h1>
+      {!!error && <p className="error-text">{error}</p>}
       {months.length === 0 && <p className="empty">No closed months yet. Close a month from the Ledger tab to see it here.</p>}
       {months.map((item, index) => {
         const incomeTotal = item.income.reduce((sum, r) => sum + convert(Number(r.amount), r.currency), 0);
@@ -137,14 +144,14 @@ export default function HistoryScreen({ onReopenMonth }) {
                           ))}
                         </select>
                         <input value={editAmount} onChange={(e) => setEditAmount(e.target.value)} type="number" inputMode="decimal" />
-                        <button className="save-btn" onClick={() => saveEdit(item.id)}>Save</button>
+                        <button className="save-btn" disabled={saving} onClick={() => saveEdit(item.id)}>Save</button>
                       </div>
                     ) : (
                       <div className="entry-row">
                         <button className="entry-main" onClick={() => startEditIncome(row)}>{incomeLabel(row.category)}{row.source ? ` — ${row.source}` : ''}</button>
                         <span className="row-right">
                           <span>{fmt(row.amount, row.currency)}</span>
-                          <span role="button" tabIndex={0} className="remove-btn" onClick={() => removeEntry(item.id, 'income', row.id)}>×</span>
+                          <span role="button" tabIndex={0} className="remove-btn" onClick={() => removeEntry(item.id, 'income', row)}>×</span>
                         </span>
                       </div>
                     )}
@@ -167,14 +174,14 @@ export default function HistoryScreen({ onReopenMonth }) {
                           ))}
                         </select>
                         <input value={editAmount} onChange={(e) => setEditAmount(e.target.value)} type="number" inputMode="decimal" />
-                        <button className="save-btn" onClick={() => saveEdit(item.id)}>Save</button>
+                        <button className="save-btn" disabled={saving} onClick={() => saveEdit(item.id)}>Save</button>
                       </div>
                     ) : (
                       <div className="entry-row">
                         <button className="entry-main" onClick={() => startEditExpense(row)}><span className="entry-date">{formatDayMonth(row.created_at)}</span>{expenseLabel(row.category)}{row.note ? ` — ${row.note}` : ''}</button>
                         <span className="row-right">
                           <span>{fmt(row.amount, row.currency)}</span>
-                          <span role="button" tabIndex={0} className="remove-btn" onClick={() => removeEntry(item.id, 'expense', row.id)}>×</span>
+                          <span role="button" tabIndex={0} className="remove-btn" onClick={() => removeEntry(item.id, 'expense', row)}>×</span>
                         </span>
                       </div>
                     )}
