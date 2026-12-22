@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { createTransfer } from '../db';
+import { createTransfer, addRecurringItem, deleteRecurringItem } from '../db';
 import { CURRENCY_CODES, currencyLabel } from '../currency';
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -8,12 +8,14 @@ const round2 = (n) => Math.round(n * 100) / 100;
  * sources / destinations: { key, kind: 'month'|'rollover'|'account', id?, label, currency?, available? }
  * Accounts have a fixed currency. For 'month' and 'rollover' the user picks one,
  * and `available` is expressed in the currently selected global currency.
+ * allowRepeat: offer "Repeat every month" (month -> account moves on the Ledger).
  */
-export default function TransferForm({ sources, destinations, monthId, currency, convert, convertBetween, fmt, onDone }) {
+export default function TransferForm({ sources, destinations, monthId, currency, convert, convertBetween, fmt, onDone, allowRepeat = false }) {
   const [fromKey, setFromKey] = useState('');
   const [toKey, setToKey] = useState('');
   const [amount, setAmount] = useState('');
   const [picked, setPicked] = useState('');
+  const [repeat, setRepeat] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -38,11 +40,21 @@ export default function TransferForm({ sources, destinations, monthId, currency,
     setError('');
     setBusy(true);
     try {
-      await createTransfer({
-        from, to, monthId, amount: amt, currency: fromCurrency,
-        toAmount: round2(converted), toCurrency,
-      });
+      const canRepeat = allowRepeat && from.kind === 'month' && to.kind === 'account';
+      const rec = repeat && canRepeat
+        ? await addRecurringItem({ kind: 'transfer', category: 'transfer', amount: amt, currency: fromCurrency, toAccountId: to.id })
+        : null;
+      try {
+        await createTransfer({
+          from, to, monthId, amount: amt, currency: fromCurrency,
+          toAmount: round2(converted), toCurrency, recurringId: rec?.id,
+        });
+      } catch (err) {
+        if (rec) await deleteRecurringItem(rec.id);
+        throw err;
+      }
       setAmount('');
+      setRepeat(false);
       await onDone();
     } catch (err) {
       setError(err.message || 'Transfer failed');
@@ -81,6 +93,11 @@ export default function TransferForm({ sources, destinations, monthId, currency,
         )}
         <button className="add-btn" onClick={submit} disabled={busy}>Move</button>
       </div>
+      {allowRepeat && from.kind === 'month' && to.kind === 'account' && (
+        <label className="repeat-toggle">
+          <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} /> Repeat every month
+        </label>
+      )}
       {fromCurrency !== toCurrency && amt > 0 && converted !== null && (
         <p className="hint">Arrives as about {round2(converted).toLocaleString()} {toCurrency}</p>
       )}

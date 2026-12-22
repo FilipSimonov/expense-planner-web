@@ -58,8 +58,11 @@ export async function addIncome(monthId, category, source, amount, currency, rec
   if (error) throw error;
 }
 
-export async function updateIncome(id, category, source, amount, currency) {
-  const { error } = await supabase.from('income').update({ category, source, amount, currency }).eq('id', id);
+// recurringId: leave undefined to keep the current link, or pass an id / null to change it.
+export async function updateIncome(id, category, source, amount, currency, recurringId) {
+  const row = { category, source, amount, currency };
+  if (recurringId !== undefined) row.recurring_id = recurringId;
+  const { error } = await supabase.from('income').update(row).eq('id', id);
   if (error) throw error;
 }
 
@@ -81,8 +84,11 @@ export async function addExpense(monthId, category, amount, note, currency, recu
   if (error) throw error;
 }
 
-export async function updateExpense(id, category, amount, note, currency) {
-  const { error } = await supabase.from('expenses').update({ category, amount, note, currency }).eq('id', id);
+// recurringId: leave undefined to keep the current link, or pass an id / null to change it.
+export async function updateExpense(id, category, amount, note, currency, recurringId) {
+  const row = { category, amount, note, currency };
+  if (recurringId !== undefined) row.recurring_id = recurringId;
+  const { error } = await supabase.from('expenses').update(row).eq('id', id);
   if (error) throw error;
 }
 
@@ -169,7 +175,6 @@ export async function closeMonth() {
 
   const { data: created, error: insertError } = await supabase.from('months').insert({ label: nextMonthLabel(current.label) }).select().single();
   if (insertError) throw insertError;
-  await applyRecurringToMonth(created.id);
   return created;
 }
 
@@ -183,8 +188,10 @@ export async function reopenMonth(monthId) {
   const added = (rows) => rows.some((r) => !r.recurring_id);
   if (added(currentIncome) || added(currentExpenses)) return false;
   // Deleting the new month would also delete transfers made from it.
-  const transfers = await getTransfers();
-  if (transfers.some((t) => t.month_id === current.id)) return false;
+  const transfers = (await getTransfers()).filter((t) => t.month_id === current.id);
+  if (added(transfers)) return false;
+  // Recurring moves were made automatically: undo them so the accounts get the money back.
+  for (const t of transfers) await deleteTransfer(t.id);
 
   const { error: deleteError } = await supabase.from('months').delete().eq('id', current.id);
   if (deleteError) throw deleteError;
@@ -219,8 +226,8 @@ export async function getTransfers() {
   return data;
 }
 
-export async function createTransfer({ from, to, monthId, amount, currency, toAmount, toCurrency }) {
-  const { error } = await supabase.rpc('create_transfer', {
+export async function createTransfer({ from, to, monthId, amount, currency, toAmount, toCurrency, recurringId = null }) {
+  const params = {
     p_from_kind: from.kind,
     p_from_account: from.id ?? null,
     p_month: from.kind === 'month' ? monthId : null,
@@ -230,7 +237,10 @@ export async function createTransfer({ from, to, monthId, amount, currency, toAm
     p_currency: currency,
     p_to_amount: toAmount,
     p_to_currency: toCurrency,
-  });
+  };
+  // Only sent when set, so ordinary moves keep working before the recurring migration runs.
+  if (recurringId) params.p_recurring = recurringId;
+  const { error } = await supabase.rpc('create_transfer', params);
   if (error) throw error;
 }
 
@@ -242,10 +252,17 @@ export async function getRecurringItems() {
   return data;
 }
 
-export async function addRecurringItem({ kind, category, note, amount, currency }) {
-  const { data, error } = await supabase.from('recurring_items').insert({ kind, category, note, amount, currency }).select().single();
+export async function addRecurringItem({ kind, category, note = '', amount, currency, toAccountId = null }) {
+  const row = { kind, category, note, amount, currency };
+  if (toAccountId) row.to_account_id = toAccountId;
+  const { data, error } = await supabase.from('recurring_items').insert(row).select().single();
   if (error) throw error;
   return data;
+}
+
+export async function updateRecurringItem(id, { category, note = '', amount, currency }) {
+  const { error } = await supabase.from('recurring_items').update({ category, note, amount, currency }).eq('id', id);
+  if (error) throw error;
 }
 
 export async function setRecurringActive(id, active) {
@@ -259,8 +276,10 @@ export async function deleteRecurringItem(id) {
 }
 
 // Copies every active recurring item into the month. Safe to run twice:
-// an item already added to this month is skipped.
-export async function applyRecurringToMonth(monthId) {
+// an item already added to this month is skipped. convertBetween is needed
+// for moves into an account in another currency; returns the moves that
+// couldn't be made (e.g. no exchange rates right now).
+export async function applyRecurringToMonth(monthId, convertBetween) {
   const items = (await getRecurringItems()).filter((r) => r.active);
   const base = (r) => ({ month_id: monthId, recurring_id: r.id, category: r.category, amount: r.amount, currency: r.currency });
   const income = items.filter((r) => r.kind === 'income').map((r) => ({ ...base(r), source: r.note || '' }));
@@ -274,6 +293,28 @@ export async function applyRecurringToMonth(monthId) {
     const { error } = await supabase.from('expenses').upsert(expenses, opts);
     if (error) throw error;
   }
+
+  const moves = items.filter((r) => r.kind === 'transfer');
+  if (!moves.length) return [];
+  const accounts = await getSavingsAccounts();
+  const failed = [];
+  for (const r of moves) {
+    const account = accounts.find((a) => a.id === r.to_account_id);
+    const toCurrency = account?.currency || 'USD';
+    const converted = r.currency === toCurrency ? Number(r.amount) : convertBetween?.(Number(r.amount), r.currency, toCurrency);
+    const toAmount = converted == null ? null : Math.round(converted * 100) / 100;
+    if (!account || !(toAmount > 0)) { failed.push(r); continue; }
+    try {
+      await createTransfer({
+        from: { kind: 'month' }, to: { kind: 'account', id: account.id }, monthId,
+        amount: Number(r.amount), currency: r.currency, toAmount, toCurrency, recurringId: r.id,
+      });
+    } catch (err) {
+      console.error('Recurring move failed:', err);
+      failed.push(r);
+    }
+  }
+  return failed;
 }
 
 export async function deleteTransfer(id) {

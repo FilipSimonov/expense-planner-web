@@ -25,6 +25,7 @@ export default function TransferList({ transfers, onChange }) {
         <div key={t.id} className="entry-row">
           <span className="entry-main">
             <span className="entry-date">{formatDayMonth(t.created_at)}</span>
+            {t.recurring_id && <span className="recurring-mark" title="Repeats every month">↻</span>}
             {transferLabel(t.from_kind, t.from_label)} → {transferLabel(t.to_kind, t.to_label)}
           </span>
           <span className="row-right">
