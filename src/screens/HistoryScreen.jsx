@@ -7,6 +7,7 @@ import {
   reopenMonth, getTransfers,
 } from '../db';
 import { formatDayMonth } from '../formatDate';
+import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, incomeLabel, expenseLabel } from '../categories';
 import { CURRENCY_CODES } from '../currency';
 
 export default function HistoryScreen({ onReopenMonth }) {
@@ -126,7 +127,9 @@ export default function HistoryScreen({ onReopenMonth }) {
                   <div key={row.id}>
                     {editing?.type === 'income' && editing.id === row.id ? (
                       <div className="edit-row">
-                        <input value={editCategory} onChange={(e) => setEditCategory(e.target.value)} placeholder="Category" />
+                        <select value={editCategory} onChange={(e) => setEditCategory(e.target.value)} aria-label="Category">
+                          {[...new Set([...INCOME_CATEGORIES, editCategory])].map((c) => <option key={c} value={c}>{incomeLabel(c)}</option>)}
+                        </select>
                         <input value={editSource} onChange={(e) => setEditSource(e.target.value)} placeholder="Note" />
                         <select value={editCurrency} onChange={(e) => setEditCurrency(e.target.value)}>
                           {Object.entries(CURRENCY_CODES).map(([code, symbol]) => (
@@ -138,7 +141,7 @@ export default function HistoryScreen({ onReopenMonth }) {
                       </div>
                     ) : (
                       <div className="entry-row">
-                        <button className="entry-main" onClick={() => startEditIncome(row)}>{row.category}{row.source ? ` — ${row.source}` : ''}</button>
+                        <button className="entry-main" onClick={() => startEditIncome(row)}>{incomeLabel(row.category)}{row.source ? ` — ${row.source}` : ''}</button>
                         <span className="row-right">
                           <span>{fmt(row.amount, row.currency)}</span>
                           <span role="button" tabIndex={0} className="remove-btn" onClick={() => removeEntry(item.id, 'income', row.id)}>×</span>
@@ -154,7 +157,9 @@ export default function HistoryScreen({ onReopenMonth }) {
                   <div key={row.id}>
                     {editing?.type === 'expense' && editing.id === row.id ? (
                       <div className="edit-row">
-                        <input value={editCategory} onChange={(e) => setEditCategory(e.target.value)} placeholder="Category" />
+                        <select value={editCategory} onChange={(e) => setEditCategory(e.target.value)} aria-label="Category">
+                          {[...new Set([...EXPENSE_CATEGORIES, editCategory])].map((c) => <option key={c} value={c}>{expenseLabel(c)}</option>)}
+                        </select>
                         <input value={editNote} onChange={(e) => setEditNote(e.target.value)} placeholder="Note" />
                         <select value={editCurrency} onChange={(e) => setEditCurrency(e.target.value)}>
                           {Object.entries(CURRENCY_CODES).map(([code, symbol]) => (
@@ -166,7 +171,7 @@ export default function HistoryScreen({ onReopenMonth }) {
                       </div>
                     ) : (
                       <div className="entry-row">
-                        <button className="entry-main" onClick={() => startEditExpense(row)}><span className="entry-date">{formatDayMonth(row.created_at)}</span>{row.category}{row.note ? ` — ${row.note}` : ''}</button>
+                        <button className="entry-main" onClick={() => startEditExpense(row)}><span className="entry-date">{formatDayMonth(row.created_at)}</span>{expenseLabel(row.category)}{row.note ? ` — ${row.note}` : ''}</button>
                         <span className="row-right">
                           <span>{fmt(row.amount, row.currency)}</span>
                           <span role="button" tabIndex={0} className="remove-btn" onClick={() => removeEntry(item.id, 'expense', row.id)}>×</span>

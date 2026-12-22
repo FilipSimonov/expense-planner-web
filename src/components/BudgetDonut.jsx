@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import DonutRing from './DonutRing';
+import { expenseLabel } from '../categories';
 
 const GREEN = '#4C9A4A';
 const YELLOW = '#D9A62E';
@@ -11,6 +12,8 @@ const EMPTY_TRACK = '#D8D4C7';
 const CATEGORY_COLORS = {
   Rent: '#2F6F5E', Groceries: '#7A9D54', Utilities: '#C98A3E', Transport: '#3E7CB1',
   Health: '#B15E82', Entertainment: '#8A5FBF', Debt: '#993C1D', Other: '#8A897F',
+  'Dining out': '#D1605E', Shopping: '#D98CB3', Subscriptions: '#5B6ABF', Education: '#2A9D9F',
+  Travel: '#4FA3D1', Pets: '#A0785A', Gifts: '#B5A33A',
 };
 
 function usageColor(pct) {
@@ -107,7 +110,7 @@ export default function BudgetDonut({ incomeTotal, expenses, fmt, convert, curre
                 {categories.segments.filter((s) => s.category !== 'Unspent').map((seg, i) => (
                   <div key={i} className="legend-row">
                     <span className="swatch" style={{ backgroundColor: seg.color }} />
-                    <span className="legend-label">{seg.category}</span>
+                    <span className="legend-label">{expenseLabel(seg.category)}</span>
                     <span className="legend-amount">{fmt(seg.amount)}</span>
                   </div>
                 ))}

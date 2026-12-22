@@ -13,9 +13,8 @@ import TransferForm from '../components/TransferForm';
 import TransferList from '../components/TransferList';
 import RatesCredit from '../components/RatesCredit';
 import { formatDayMonth } from '../formatDate';
+import { INCOME_CATEGORIES, EXPENSE_CATEGORIES as CATEGORIES, incomeLabel, expenseLabel } from '../categories';
 
-const INCOME_CATEGORIES = ['Salary', 'Freelance', 'Mini job', 'Other'];
-const CATEGORIES = ['Rent', 'Groceries', 'Utilities', 'Transport', 'Health', 'Entertainment', 'Debt', 'Other'];
 
 export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
   const { currency, changeCurrency, fmt, convert, convertBetween, rateError } = useCurrency();
@@ -173,7 +172,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
         {income.length === 0 && <p className="empty">No income logged yet.</p>}
         {income.map((item) => (
           <button key={item.id} className="row-item" onClick={() => onStartEditIncome(item)}>
-            <span>{item.category}{item.source ? ` — ${item.source}` : ''}</span>
+            <span>{incomeLabel(item.category)}{item.source ? ` — ${item.source}` : ''}</span>
             <span className="row-right">
               <span>{fmt(item.amount, item.currency || 'USD')}</span>
               <span
@@ -185,7 +184,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
         ))}
         <div className="category-row">
           {INCOME_CATEGORIES.map((c) => (
-            <button key={c} className={`chip pill ${c === incCategory ? 'active' : ''}`} onClick={() => setIncCategory(c)}>{c}</button>
+            <button key={c} className={`chip pill ${c === incCategory ? 'active' : ''}`} onClick={() => setIncCategory(c)}>{incomeLabel(c)}</button>
           ))}
         </div>
         <div className="form-row">
@@ -207,7 +206,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
         {expenses.length === 0 && <p className="empty">No expenses logged yet.</p>}
         {expenses.map((item) => (
           <button key={item.id} className="row-item" onClick={() => onStartEditExpense(item)}>
-            <span><span className="entry-date">{formatDayMonth(item.created_at)}</span>{item.category}{item.note ? ` — ${item.note}` : ''}</span>
+            <span><span className="entry-date">{formatDayMonth(item.created_at)}</span>{expenseLabel(item.category)}{item.note ? ` — ${item.note}` : ''}</span>
             <span className="row-right">
               <span>{fmt(item.amount, item.currency || 'USD')}</span>
               <span
@@ -219,7 +218,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
         ))}
         <div className="category-row">
           {CATEGORIES.map((c) => (
-            <button key={c} className={`chip pill ${c === expCategory ? 'active' : ''}`} onClick={() => setExpCategory(c)}>{c}</button>
+            <button key={c} className={`chip pill ${c === expCategory ? 'active' : ''}`} onClick={() => setExpCategory(c)}>{expenseLabel(c)}</button>
           ))}
         </div>
         <div className="form-row">

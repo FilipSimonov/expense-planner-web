@@ -108,7 +108,8 @@ button, input { font-family: inherit; }
 .empty-small { font-size: 12px; color: #8A897F; }
 .entry-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #EFEDE4; }
 .entry-row button.entry-main { background: none; border: none; cursor: pointer; text-align: left; font-size: 13px; color: #1F2A24; flex: 1; padding: 0; }
-.edit-row { display: flex; gap: 6px; padding: 6px 0; align-items: center; }
+.edit-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; align-items: center; }
+.edit-row select { border: 1px solid #D8D4C7; border-radius: 6px; padding: 6px; font-size: 13px; background: #FCFBF8; color: #1F2A24; }
 .edit-row input {
   flex: 1; min-width: 0; border: 1px solid #D8D4C7; border-radius: 6px; padding: 6px 8px;
   font-size: 13px; background: #FCFBF8; color: #1F2A24;
