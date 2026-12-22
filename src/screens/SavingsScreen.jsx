@@ -184,16 +184,15 @@ export default function SavingsScreen() {
           <div className="form-row">
             <input placeholder="e.g. Emergency fund, Brokerage…" value={label} onChange={(e) => setLabel(e.target.value)} />
           </div>
-          <div className="form-row" style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-            <input placeholder="Amount" type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} style={{ flex: 2 }} />
-            <select value={selectedCurrency} onChange={(e) => setSelectedCurrency(e.target.value)} style={{ flex: 1 }}>
+          <div className="form-row">
+            <input placeholder="Amount" type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <select value={selectedCurrency} onChange={(e) => setSelectedCurrency(e.target.value)} aria-label="Currency">
               {['USD', 'EUR', 'MKD', 'GBP', 'JPY'].map(c => <option key={c} value={c}>{c}</option>)}
             </select>
+            <button className="add-btn" onClick={onSave}>{editingId ? 'Save' : 'Add'}</button>
           </div>
-          <button className="add-btn" style={{ width: '100%', marginTop: '12px' }} onClick={onSave}>{editingId ? 'Save' : 'Add'}</button>
-          {editingId && <button className="cancel-edit" style={{ width: '100%', marginTop: '8px' }} onClick={resetForm}>Cancel edit</button>}
+          {editingId && <button className="cancel-edit" onClick={resetForm}>Cancel edit</button>}
         </div>
-        {editingId && <button className="cancel-edit" onClick={resetForm}>Cancel edit</button>}
         {!!error && <p className="error-text">{error}</p>}
       </div>
       <RatesCredit />
