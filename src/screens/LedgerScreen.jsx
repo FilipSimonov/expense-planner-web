@@ -158,6 +158,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
         <div className="stats-col">
           <StatCard label="Income" value={fmt(incomeTotal)} color="#3B6D11" />
           <StatCard label="Expenses" value={fmt(expenseTotal)} color="#993C1D" />
+          <StatCard label="Moved to accounts" value={fmt(movedTotal)} color="#2F6F5E" />
           <StatCard label="Balance" value={fmt(balance)} color={balance < 0 ? '#993C1D' : '#1F2A24'} />
         </div>
         <BudgetDonut incomeTotal={incomeTotal} expenses={expenses} fmt={fmt} convert={convert} currency={currency} />
@@ -236,7 +237,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
       {(!selectedMonth.closed || transfers.length > 0) && (
         <div className="section">
           <h2>Move to accounts</h2>
-          <p className="hint">Put part of this month's income into one of your accounts. It isn't counted as an expense.</p>
+          <p className="hint">Put part of this month's income into one of your accounts. It isn't counted as an expense. To move money between accounts, use Savings and Accounts.</p>
           <TransferList transfers={transfers} onChange={() => reload(false)} />
           {!selectedMonth.closed && (
             <TransferForm

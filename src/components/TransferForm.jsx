@@ -53,13 +53,16 @@ export default function TransferForm({ sources, destinations, monthId, currency,
 
   return (
     <div>
-      <label className="select-label">From
-        <select value={from.key} onChange={(e) => setFromKey(e.target.value)}>
-          {sources.map((s) => (
-            <option key={s.key} value={s.key}>{s.label} ({fmt(s.available, s.currency || currency)})</option>
-          ))}
-        </select>
-      </label>
+      {/* With a single source (the Ledger) there is nothing to choose. */}
+      {sources.length > 1 && (
+        <label className="select-label">From
+          <select value={from.key} onChange={(e) => setFromKey(e.target.value)}>
+            {sources.map((s) => (
+              <option key={s.key} value={s.key}>{s.label} ({fmt(s.available, s.currency || currency)})</option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="select-label">To
         <select value={to.key} onChange={(e) => setToKey(e.target.value)}>
           {targets.map((d) => (
