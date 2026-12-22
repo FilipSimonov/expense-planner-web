@@ -142,7 +142,8 @@ button, input { font-family: inherit; }
 .close-x { font-size: 24px; color: #6B6A63; background: none; border: none; cursor: pointer; line-height: 1; padding: 4px; }
 .ring-wrap { display: flex; justify-content: center; margin: 12px 0; }
 .center-label-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.center-label { font-size: 24px; font-weight: 700; }
+.center-label { font-size: 24px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.center-unit { font-size: 13px; font-weight: 600; }
 .center-sub { font-size: 11px; color: #8A897F; margin-top: 2px; width: 110px; }
 .legend { margin-top: 8px; max-height: 160px; overflow-y: auto; }
 .legend-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }

@@ -62,6 +62,18 @@ function computeCategories(incomeTotal, expenses, convert, currency) {
   return { segments: items, overBudget, expenseTotal };
 }
 
+// Keeps big amounts inside the ring: currency on its own line, smaller text as the number grows.
+function CenterAmount({ text, color }) {
+  const [amount, unit] = String(text).split(' ');
+  const fontSize = Math.min(24, Math.floor(136 / (amount.length * 0.62)));
+  return (
+    <>
+      <span className="center-label" style={{ color, fontSize }}>{amount}</span>
+      {unit && <span className="center-unit" style={{ color }}>{unit}</span>}
+    </>
+  );
+}
+
 export default function BudgetDonut({ incomeTotal, expenses, fmt, convert, currency }) {
   const [visible, setVisible] = useState(false);
   const [mode, setMode] = useState('usage');
@@ -93,12 +105,12 @@ export default function BudgetDonut({ incomeTotal, expenses, fmt, convert, curre
               <DonutRing segments={mode === 'usage' ? usage.segments : categories.segments} size={200} strokeWidth={24}>
                 {mode === 'usage' ? (
                   <div className="center-label-wrap">
-                    <span className="center-label" style={{ color: usage.labelColor }}>{usage.label}</span>
+                    <CenterAmount text={usage.label} color={usage.labelColor} />
                     <span className="center-sub">{usage.sublabel}</span>
                   </div>
                 ) : (
                   <div className="center-label-wrap">
-                    <span className="center-label">{fmt(categories.expenseTotal)}</span>
+                    <CenterAmount text={fmt(categories.expenseTotal)} />
                     <span className="center-sub">{categories.overBudget ? 'over income' : 'spent'}</span>
                   </div>
                 )}
