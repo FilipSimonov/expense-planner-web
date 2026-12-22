@@ -51,8 +51,10 @@ export async function getIncomeForMonth(monthId) {
   return data;
 }
 
-export async function addIncome(monthId, category, source, amount, currency) {
-  const { error } = await supabase.from('income').insert({ month_id: monthId, category, source, amount, currency });
+export async function addIncome(monthId, category, source, amount, currency, recurringId = null) {
+  const row = { month_id: monthId, category, source, amount, currency };
+  if (recurringId) row.recurring_id = recurringId;
+  const { error } = await supabase.from('income').insert(row);
   if (error) throw error;
 }
 
@@ -72,8 +74,10 @@ export async function getExpensesForMonth(monthId) {
   return data;
 }
 
-export async function addExpense(monthId, category, amount, note, currency) {
-  const { error } = await supabase.from('expenses').insert({ month_id: monthId, category, amount, note, currency });
+export async function addExpense(monthId, category, amount, note, currency, recurringId = null) {
+  const row = { month_id: monthId, category, amount, note, currency };
+  if (recurringId) row.recurring_id = recurringId;
+  const { error } = await supabase.from('expenses').insert(row);
   if (error) throw error;
 }
 
@@ -165,6 +169,7 @@ export async function closeMonth() {
 
   const { data: created, error: insertError } = await supabase.from('months').insert({ label: nextMonthLabel(current.label) }).select().single();
   if (insertError) throw insertError;
+  await applyRecurringToMonth(created.id);
   return created;
 }
 
@@ -174,7 +179,9 @@ export async function reopenMonth(monthId) {
 
   const current = await getCurrentMonth();
   const [currentIncome, currentExpenses] = await Promise.all([getIncomeForMonth(current.id), getExpensesForMonth(current.id)]);
-  if (currentIncome.length > 0 || currentExpenses.length > 0) return false;
+  // Entries copied from recurring items don't count: deleting the month removes them too.
+  const added = (rows) => rows.some((r) => !r.recurring_id);
+  if (added(currentIncome) || added(currentExpenses)) return false;
   // Deleting the new month would also delete transfers made from it.
   const transfers = await getTransfers();
   if (transfers.some((t) => t.month_id === current.id)) return false;
@@ -225,6 +232,48 @@ export async function createTransfer({ from, to, monthId, amount, currency, toAm
     p_to_currency: toCurrency,
   });
   if (error) throw error;
+}
+
+export async function getRecurringItems() {
+  const { data, error } = await supabase.from('recurring_items').select('*').order('created_at', { ascending: true });
+  // Table missing: the SQL migration hasn't been run yet. Keep the rest of the app usable.
+  if (error && (error.code === '42P01' || error.code === 'PGRST205')) return [];
+  if (error) throw error;
+  return data;
+}
+
+export async function addRecurringItem({ kind, category, note, amount, currency }) {
+  const { data, error } = await supabase.from('recurring_items').insert({ kind, category, note, amount, currency }).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function setRecurringActive(id, active) {
+  const { error } = await supabase.from('recurring_items').update({ active }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteRecurringItem(id) {
+  const { error } = await supabase.from('recurring_items').delete().eq('id', id);
+  if (error) throw error;
+}
+
+// Copies every active recurring item into the month. Safe to run twice:
+// an item already added to this month is skipped.
+export async function applyRecurringToMonth(monthId) {
+  const items = (await getRecurringItems()).filter((r) => r.active);
+  const base = (r) => ({ month_id: monthId, recurring_id: r.id, category: r.category, amount: r.amount, currency: r.currency });
+  const income = items.filter((r) => r.kind === 'income').map((r) => ({ ...base(r), source: r.note || '' }));
+  const expenses = items.filter((r) => r.kind === 'expense').map((r) => ({ ...base(r), note: r.note || '' }));
+  const opts = { onConflict: 'month_id,recurring_id', ignoreDuplicates: true };
+  if (income.length) {
+    const { error } = await supabase.from('income').upsert(income, opts);
+    if (error) throw error;
+  }
+  if (expenses.length) {
+    const { error } = await supabase.from('expenses').upsert(expenses, opts);
+    if (error) throw error;
+  }
 }
 
 export async function deleteTransfer(id) {

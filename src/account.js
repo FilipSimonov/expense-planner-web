@@ -8,7 +8,7 @@ export const acceptanceData = () => ({
 });
 
 export async function downloadMyData() {
-  const tables = ['months', 'income', 'expenses', 'savings_accounts', 'transfers', 'user_settings'];
+  const tables = ['months', 'income', 'expenses', 'savings_accounts', 'transfers', 'recurring_items', 'user_settings'];
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError) throw userError;
   const { email, created_at, user_metadata } = userData.user;
