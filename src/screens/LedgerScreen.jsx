@@ -7,16 +7,22 @@ import {
   getCurrentMonth,
   getIncomeForMonth, addIncome, updateIncome, deleteIncome,
   getExpensesForMonth, addExpense, updateExpense, deleteExpense,
-  closeMonth,
+  closeMonth, getSavingsAccounts, getTransfers,
 } from '../db';
+import TransferForm from '../components/TransferForm';
+import TransferList from '../components/TransferList';
+import RatesCredit from '../components/RatesCredit';
+import { formatDayMonth } from '../formatDate';
 
 const INCOME_CATEGORIES = ['Salary', 'Freelance', 'Mini job', 'Other'];
 const CATEGORIES = ['Rent', 'Groceries', 'Utilities', 'Transport', 'Health', 'Entertainment', 'Debt', 'Other'];
 
 export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
-  const { currency, changeCurrency, fmt, convert, rateError } = useCurrency();
+  const { currency, changeCurrency, fmt, convert, convertBetween, rateError } = useCurrency();
   const [income, setIncome] = useState([]);
   const [expenses, setExpenses] = useState([]);
+  const [accounts, setAccounts] = useState([]);
+  const [transfers, setTransfers] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [incCategory, setIncCategory] = useState(INCOME_CATEGORIES[0]);
@@ -36,10 +42,14 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
   const reload = useCallback(async (showLoading = true) => {
     if (!selectedMonth) return;
     if (showLoading) setLoading(true);
-    const [inc, exp] = await Promise.all([
+    const [inc, exp, accs, moves] = await Promise.all([
       getIncomeForMonth(selectedMonth.id),
       getExpensesForMonth(selectedMonth.id),
+      getSavingsAccounts(),
+      getTransfers(),
     ]);
+    setAccounts(accs);
+    setTransfers(moves.filter((t) => t.month_id === selectedMonth.id));
     setIncome(inc);
     setExpenses(exp);
     if (showLoading) setLoading(false);
@@ -63,7 +73,9 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
 
   const incomeTotal = income.reduce((s, r) => s + convert(Number(r.amount), r.currency || 'USD'), 0);
   const expenseTotal = expenses.reduce((s, r) => s + convert(Number(r.amount), r.currency || 'USD'), 0);
-  const balance = incomeTotal - expenseTotal;
+  const movedTotal = transfers.reduce((s, t) => s + convert(Number(t.amount), t.currency), 0);
+  const balance = incomeTotal - expenseTotal - movedTotal;
+  const accountTargets = accounts.map((a) => ({ key: a.id, id: a.id, kind: 'account', label: a.label, currency: a.currency || 'USD' }));
 
   const resetIncomeForm = () => { setIncCategory(INCOME_CATEGORIES[0]); setIncSource(''); setIncAmount(''); setIncCurrency('USD'); setEditingIncomeId(null); };
   const resetExpenseForm = () => { setExpAmount(''); setExpNote(''); setExpCategory(CATEGORIES[0]); setExpCurrency('USD'); setEditingExpenseId(null); };
@@ -195,7 +207,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
         {expenses.length === 0 && <p className="empty">No expenses logged yet.</p>}
         {expenses.map((item) => (
           <button key={item.id} className="row-item" onClick={() => onStartEditExpense(item)}>
-            <span>{item.category}{item.note ? ` — ${item.note}` : ''}</span>
+            <span><span className="entry-date">{formatDayMonth(item.created_at)}</span>{item.category}{item.note ? ` — ${item.note}` : ''}</span>
             <span className="row-right">
               <span>{fmt(item.amount, item.currency || 'USD')}</span>
               <span
@@ -224,6 +236,23 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
         {!!error && <p className="error-text">{error}</p>}
       </div>
 
+      {(!selectedMonth.closed || transfers.length > 0) && (
+        <div className="section">
+          <h2>Move to accounts</h2>
+          <p className="hint">Put part of this month's income into one of your accounts. It isn't counted as an expense.</p>
+          <TransferList transfers={transfers} onChange={() => reload(false)} />
+          {!selectedMonth.closed && (
+            <TransferForm
+              sources={[{ key: 'month', kind: 'month', label: "This month's income", available: balance }]}
+              destinations={accountTargets}
+              monthId={selectedMonth.id}
+              currency={currency} convert={convert} convertBetween={convertBetween} fmt={fmt}
+              onDone={() => reload(false)}
+            />
+          )}
+        </div>
+      )}
+
       <div className="savings-row">
         <div>
           <span className="label" style={{ display: 'block' }}>This month, so far</span>
@@ -233,6 +262,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
           {selectedMonth?.closed ? 'Return to current month' : 'Close month'}
         </button>
       </div>
+      <RatesCredit />
     </div>
   );
 }

@@ -1,32 +1,41 @@
 # Terms of Service
 
-**Last Updated: [Insert Date]**
+**Last updated: {{LAST_UPDATED}}**
 
-Welcome to Expense Planner. By accessing or using our service, you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the service.
+These terms are an agreement between you and {{OPERATOR_NAME}}, {{OPERATOR_ADDRESS}}, {{COUNTRY}} ("we"), who runs Expense Planner. Contact: {{CONTACT_EMAIL}}. By creating an account you accept them.
 
-### 1. Minimum Age and Eligibility
-*   **Minimum Age:** You must be at least 13 years of age (or the minimum age required in your country) to create an account. 
-*   **Who May Create an Account:** Account creation is limited to individuals who can legally enter into binding agreements. If you are under the age of majority in your jurisdiction, you must have the permission of a parent or legal guardian to use this service.
+## 1. Who can use it
+You must be at least {{MIN_AGE}}. If you are under the age of majority where you live, you need permission from a parent or guardian.
 
-### 2. Description of Service
-Expense Planner is a personal financial management tool designed to help users track income, expenses, savings, and budgets. The service provides tools for multi-currency tracking, budgeting, and financial visualization.
+## 2. The service
+Expense Planner lets you record income, expenses, savings and transfers, and shows totals and charts. It is currently free of charge. "Transfers" only change the records inside the app. No real money is moved, held or received.
 
-### 3. User Accounts
-*   You are responsible for maintaining the confidentiality of your account credentials.
-*   You are responsible for all activities that occur under your account.
-*   You must notify us immediately of any unauthorized use of your account.
+## 3. Your account
+Keep your password private, give accurate sign-up information and tell us if you think someone else has used your account.
 
-### 4. Account Termination
-We reserve the right to suspend or terminate your account and access to the service at our sole discretion, without notice, for conduct that we believe violates these Terms, is harmful to other users, or is illegal.
+## 4. Acceptable use
+Do not break the law with the service, access other people's data, disrupt the service or try to get around its security.
 
-### 5. Limitation of Liability
-*   **No Financial Advice:** Expense Planner is a tool for organization and tracking. We are **not** a financial advisor. The information provided by the service is for informational purposes only and should not be construed as financial, investment, or legal advice.
-*   **Accuracy of Data:** We are not responsible for any errors in your data entry or for any financial decisions made based on the information tracked within the app.
-*   **Service Availability:** While we strive for uptime, we do not guarantee that the service will be uninterrupted or error-free.
-*   **Maximum Liability:** To the maximum extent permitted by applicable law, Expense Planner shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly.
+## 5. Your data
+The data you enter is yours. You allow us to store and process it only to run the service, as described in the Privacy Policy. Keep your own copy of anything important; you can download your data in Settings.
 
-### 6. Applicable Law
-These Terms shall be governed by and construed in accordance with the laws of [Insert Your Jurisdiction/Country], without regard to its conflict of law provisions.
+## 6. Not financial advice
+The service is a record-keeping tool. It is not financial, investment, tax or legal advice. Totals depend on what you enter. Exchange rates come from a third party, are approximate and may differ from the rate your bank applies.
 
-### 7. Changes to Terms
-We may modify these terms at any time. We will notify users of any changes by updating the "Last Updated" date at the top of this document.
+## 7. Availability and changes
+We may change, suspend or end the service. If we end it, we will try to give you reasonable notice so you can download your data.
+
+## 8. Ending the agreement
+You can delete your account at any time in Settings. We may suspend or close an account that seriously or repeatedly breaks these terms, and will tell you why unless the law prevents it.
+
+## 9. Liability
+The service is provided as available. To the extent the law allows, we are not liable for indirect losses, loss of profit, or decisions you make based on the records in the app. Nothing here limits liability that cannot be limited by law, or takes away your rights as a consumer.
+
+## 10. Complaints
+Send complaints to {{CONTACT_EMAIL}}. We reply within 14 days.
+
+## 11. Law and disputes
+The law of {{COUNTRY}} applies. If you are a consumer, you also keep the protection of the mandatory laws of the country where you live, and you may bring a claim in its courts.
+
+## 12. Changes to these terms
+We will post changes here. If a change is significant, we will ask you to accept it before you continue. If you do not agree, you can download your data and delete your account.

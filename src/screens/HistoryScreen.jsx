@@ -4,14 +4,16 @@ import {
   getClosedMonths, getMonthData,
   getIncomeForMonth, updateIncome, deleteIncome,
   getExpensesForMonth, updateExpense, deleteExpense,
-  reopenMonth,
+  reopenMonth, getTransfers,
 } from '../db';
+import { formatDayMonth } from '../formatDate';
 import { CURRENCY_CODES } from '../currency';
 
 export default function HistoryScreen({ onReopenMonth }) {
   const { fmt, convert } = useCurrency();
   const [months, setMonths] = useState([]);
   const [expandedId, setExpandedId] = useState(null);
+  const [transfers, setTransfers] = useState([]);
   const [entries, setEntries] = useState({ income: [], expenses: [] });
   const [editing, setEditing] = useState(null);
   const [editCategory, setEditCategory] = useState('');
@@ -26,6 +28,7 @@ export default function HistoryScreen({ onReopenMonth }) {
       const { income, expenses } = await getMonthData(m.id);
       return { ...m, income, expenses };
     }));
+    setTransfers(await getTransfers());
     setMonths(withData);
   }, []);
 
@@ -100,7 +103,9 @@ export default function HistoryScreen({ onReopenMonth }) {
       {months.map((item, index) => {
         const incomeTotal = item.income.reduce((sum, r) => sum + convert(Number(r.amount), r.currency), 0);
         const expenseTotal = item.expenses.reduce((sum, r) => sum + convert(Number(r.amount), r.currency), 0);
-        const net = incomeTotal - expenseTotal;
+        const moved = transfers.filter((t) => t.month_id === item.id);
+        const movedTotal = moved.reduce((sum, t) => sum + convert(Number(t.amount), t.currency), 0);
+        const net = incomeTotal - expenseTotal - movedTotal;
         const isExpanded = expandedId === item.id;
         const isMostRecent = index === 0;
         return (
@@ -161,13 +166,20 @@ export default function HistoryScreen({ onReopenMonth }) {
                       </div>
                     ) : (
                       <div className="entry-row">
-                        <button className="entry-main" onClick={() => startEditExpense(row)}>{row.category}{row.note ? ` — ${row.note}` : ''}</button>
+                        <button className="entry-main" onClick={() => startEditExpense(row)}><span className="entry-date">{formatDayMonth(row.created_at)}</span>{row.category}{row.note ? ` — ${row.note}` : ''}</button>
                         <span className="row-right">
                           <span>{fmt(row.amount, row.currency)}</span>
                           <span role="button" tabIndex={0} className="remove-btn" onClick={() => removeEntry(item.id, 'expense', row.id)}>×</span>
                         </span>
                       </div>
                     )}
+                  </div>
+                ))}
+                {moved.length > 0 && <div className="sub-title" style={{ marginTop: 10 }}>Moved to accounts</div>}
+                {moved.map((t) => (
+                  <div key={t.id} className="entry-row">
+                    <span className="entry-main"><span className="entry-date">{formatDayMonth(t.created_at)}</span>{t.to_label}</span>
+                    <span>{fmt(t.amount, t.currency)}</span>
                   </div>
                 ))}
                 {editing && <button className="cancel-edit" onClick={cancelEdit}>Cancel edit</button>}

@@ -136,6 +136,7 @@ export async function getSavingsTotal() {
     };
 
     return {
+      monthId: m.id,
       incomeTotals: aggregateByCurrency(income),
       expenseTotals: aggregateByCurrency(expenses)
     };
@@ -174,6 +175,9 @@ export async function reopenMonth(monthId) {
   const current = await getCurrentMonth();
   const [currentIncome, currentExpenses] = await Promise.all([getIncomeForMonth(current.id), getExpensesForMonth(current.id)]);
   if (currentIncome.length > 0 || currentExpenses.length > 0) return false;
+  // Deleting the new month would also delete transfers made from it.
+  const transfers = await getTransfers();
+  if (transfers.some((t) => t.month_id === current.id)) return false;
 
   const { error: deleteError } = await supabase.from('months').delete().eq('id', current.id);
   if (deleteError) throw deleteError;
@@ -200,8 +204,30 @@ export async function setCurrency(currency) {
   if (error) throw error;
 }
 
+export async function getTransfers() {
+  const { data, error } = await supabase.from('transfers').select('*').order('created_at', { ascending: false });
+  // Table missing: the SQL migration hasn't been run yet. Keep the rest of the app usable.
+  if (error && (error.code === '42P01' || error.code === 'PGRST205')) return [];
+  if (error) throw error;
+  return data;
+}
 
+export async function createTransfer({ from, to, monthId, amount, currency, toAmount, toCurrency }) {
+  const { error } = await supabase.rpc('create_transfer', {
+    p_from_kind: from.kind,
+    p_from_account: from.id ?? null,
+    p_month: from.kind === 'month' ? monthId : null,
+    p_to_kind: to.kind,
+    p_to_account: to.id ?? null,
+    p_amount: amount,
+    p_currency: currency,
+    p_to_amount: toAmount,
+    p_to_currency: toCurrency,
+  });
+  if (error) throw error;
+}
 
-
-
-
+export async function deleteTransfer(id) {
+  const { error } = await supabase.rpc('delete_transfer', { p_id: id });
+  if (error) throw error;
+}

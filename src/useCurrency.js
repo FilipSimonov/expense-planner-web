@@ -37,6 +37,13 @@ export function useCurrency() {
     return amountInUSD * rates[currency];
   }, [currency, rates]);
 
+  // Between any two currencies; null when rates aren't available.
+  const convertBetween = useCallback((amount, from, to) => {
+    if (from === to) return amount;
+    if (!rates?.[from] || !rates?.[to]) return null;
+    return (amount / rates[from]) * rates[to];
+  }, [rates]);
+
   const fmt = useCallback((amount, fromCurrency = currency) => {
     if (fromCurrency !== currency) {
       return `${Number(amount || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${fromCurrency}`;
@@ -45,6 +52,6 @@ export function useCurrency() {
     return `${convertedAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`;
   }, [currency, convert]);
 
-  return { currency, changeCurrency, fmt, convert, ratesLoaded: !!rates, rateError, isConverting };
+  return { currency, changeCurrency, fmt, convert, convertBetween, ratesLoaded: !!rates, rateError, isConverting };
 }
 

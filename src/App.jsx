@@ -9,6 +9,9 @@ import HistoryScreen from './screens/HistoryScreen';
 import SavingsScreen from './screens/SavingsScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import { getLastThreeMonths } from './db';
+import ConsentScreen from './screens/ConsentScreen';
+import LegalPage, { isLegalPath } from './legal/LegalPage';
+import { TERMS_VERSION } from './legal/config';
 
 export default function App() {
   const { session } = useAuth();
@@ -58,6 +61,9 @@ export default function App() {
     }
   };
 
+  if (isLegalPath(window.location.pathname)) {
+    return <LegalPage path={window.location.pathname} />;
+  }
   if (session === undefined) {
     return <div className="centered">Loading…</div>;
   }
@@ -73,6 +79,9 @@ export default function App() {
   }
   if (session === null) {
     return <AuthScreen />;
+  }
+  if (session.user.user_metadata?.accepted_terms_version !== TERMS_VERSION) {
+    return <ConsentScreen />;
   }
   if (showWelcome) {
     return (

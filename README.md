@@ -119,6 +119,18 @@ Forgot password is available from the login screen ("Forgot password?"),
 and works the same way: request a link, click it, land on
 `/reset-password`, set a new password.
 
+## Updating an existing database
+
+Run `supabase/migrations/2026-12-22_transfers_and_account_deletion.sql` in the
+SQL Editor before deploying (also needed once on a brand-new project, after
+`schema.sql`).
+
+## Legal pages
+
+Fill in `src/legal/config.js`. `/privacy` and `/terms` are built from
+`PRIVACY_POLICY.md` and `TERMS_OF_SERVICE.md`. When they change in a way users
+must accept again, bump `TERMS_VERSION`.
+
 ## 8. Currency conversion
 
 Amounts are entered and stored as plain numbers in a single home currency

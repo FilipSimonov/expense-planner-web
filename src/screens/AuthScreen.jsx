@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { supabase } from '../supabaseClient';
+import { acceptanceData } from '../account';
+import LegalLinks from '../components/LegalLinks';
+import { LEGAL } from '../legal/config';
 
 export default function AuthScreen() {
   const [mode, setMode] = useState('login'); // 'login' | 'signup' | 'forgot'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [birthday, setBirthday] = useState('');
+  const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,11 +35,13 @@ export default function AuthScreen() {
       if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
         age--;
       }
-      if (age < 14) {
-        setError('You must be at least 14 years old to join.');
+      if (age < LEGAL.MIN_AGE) {
+        setError(`You must be at least ${LEGAL.MIN_AGE} years old to join.`);
         return;
       }
     }
+
+    if (mode === 'signup' && !accepted) { setError('Please accept the Terms of Service to sign up'); return; }
 
     setBusy(true);
     try {
@@ -48,7 +54,7 @@ export default function AuthScreen() {
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/welcome`,
-            data: { birthday }
+            data: acceptanceData()
           },
         });
         if (err) throw err;
@@ -99,6 +105,15 @@ export default function AuthScreen() {
               Forgot password?
             </button>
           )}
+          {mode === 'signup' && (
+            <label className="consent">
+              <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+              <span>
+                I accept the <a href="/terms" target="_blank" rel="noreferrer">Terms of Service</a> and I have read
+                the <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.
+              </span>
+            </label>
+          )}
           {!!error && <p className="auth-error">{error}</p>}
           {!!info && <p className="hint">{info}</p>}
           <button className="add-btn" type="submit" style={{ width: '100%', padding: '10px 0' }} disabled={busy}>
@@ -118,6 +133,7 @@ export default function AuthScreen() {
             </>
           )}
         </p>
+        <LegalLinks />
       </div>
       <div className="auth-footer">made by Filip and his local LLM</div>
     </div>

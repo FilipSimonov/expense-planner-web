@@ -1,53 +1,60 @@
 # Privacy Policy
 
-**Last Updated: [Insert Date]**
+**Last updated: {{LAST_UPDATED}}**
 
-At Expense Planner, we take your privacy seriously. This Privacy Policy explains how we collect, use, and protect your information.
+This policy explains what Expense Planner ("the service") collects, why, and what you can do about it. It follows the Law on Personal Data Protection of North Macedonia (Official Gazette No. 42/20 and 294/21). If you use the service from the European Union, the GDPR may also apply.
 
-### 1. Information We Collect
-We collect information to provide a better experience for all our users.
+## 1. Who is responsible for your data
+The data controller is {{OPERATOR_NAME}}, {{OPERATOR_ADDRESS}}, {{COUNTRY}}. Contact: {{CONTACT_EMAIL}}.
 
-*   **Account Information:** When you create an account, we collect your email address and authentication credentials via Supabase.
-*   **Financial Data:** We collect the data you manually enter into the application, including income, expenses, savings, budgets, and transaction amounts/currencies. **Note: We do not connect to your bank accounts directly; we only process the data you input.**
-*   **Technical Data:** We may collect information such as your IP address, device type, and browser type through our infrastructure and third-party services (like Vercel and Supabase) to ensure security and service stability.
-*   **Usage Data:** Information on how you interact with the application to help us improve its functionality.
+## 2. What we collect
+- **Account data:** your email address and password. Passwords are stored only as a secure hash by our authentication provider.
+- **Sign-up records:** the version of the Terms you accepted, when you accepted it, and your confirmation that you meet the minimum age. We check your birthday during sign-up and do not store it. Accounts created before {{LAST_UPDATED}} may still have a stored birthday, which is removed when the account is deleted or on request.
+- **Data you enter:** income, expenses, savings accounts, transfers, categories, notes, amounts, currencies and the dates entries were added. We do not connect to your bank.
+- **Technical data:** IP address, browser and device details and request times, recorded in the server logs of our providers.
 
-### 2. How We Use Your Information
-We use your information to:
-*   Provide, maintain, and improve the Expense Planner service.
-*   Authenticate your identity and secure your account.
-*   Calculate totals, budgets, and financial statistics based on your entries.
-*   Monitor and prevent fraudulent or unauthorized activity.
+Do not put sensitive information, such as health details or card numbers, into notes or account names.
 
-### 3. Data Storage and Security
-*   **Storage:** Your data is stored securely using Supabase.
-*   **Security Measures:** We implement industry-standard security measures to protect your personal and financial information. However, no method of transmission over the internet or electronic storage is 100% secure.
+An email address, password and birthday are required to create an account. Everything else you enter is your choice.
 
-### 4. Protection of Children's Data
-In compliance with international standards and the requirements of the North Macedonian Agency:
-*   We do not knowingly collect personal data from children under the age of 13 without verifiable parental consent.
-*   If we become aware that a child under 13 has provided us with personal information, we will take immediate steps to delete such information from our servers.
-*   We encourage parents and guardians to monitor their children's online activities and use this service with supervision.
+## 3. Why we use it and on what legal basis
+- To create your account and provide the service: performance of our contract with you.
+- To send account emails, such as email confirmation and password reset: performance of our contract with you.
+- To keep the service secure and prevent abuse: our legitimate interest.
+- To meet legal obligations.
 
-### 5. Third-Party Services
-We use third-party service providers to power our application:
-*   **Supabase:** For database management and authentication.
-*   **Vercel:** For hosting and deployment.
-These providers have their own privacy policies regarding how they handle data.
+These are the legal bases in Article 10 of the Law on Personal Data Protection (Article 6 GDPR).
 
-### 6. Data Retention and Deletion
-*   You may request the deletion of your account and all associated data at any time through the application or by contacting us.
-*   We retain your data for as long as your account is active or as needed to provide you services.
+We do not sell your data, show advertising, use analytics or tracking, or make automated decisions about you.
 
-### 7. Your Rights
-Depending on your location, you may have the right to:
-*   Access the personal data we hold about you.
-*   Request correction of inaccurate data.
-*   Request deletion of your data.
-*   Object to or restrict the processing of your data.
+## 4. Who processes data for us
+- **Supabase**: database and sign-in.
+- **Vercel**: website hosting.
+- **Brevo**: delivery of account emails.
+- **ExchangeRate-API** (open.er-api.com): exchange rates. Your browser requests rates directly, so it receives your IP address. It does not receive your entries.
 
-### 8. Changes to This Policy
-We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page.
+Some providers process data outside North Macedonia, including in the European Union and the United States. Such transfers are made under the conditions of the Law on Personal Data Protection, such as an adequate level of protection or appropriate contractual safeguards.
 
-### 9. Contact Us
-If you have any questions about this Privacy Policy, please contact us at: [Insert Contact Email]
+## 5. Cookies and local storage
+We use your browser's local storage only for what the service needs to work: keeping you signed in and caching exchange rates for up to one hour. We set no advertising or analytics cookies.
+
+## 6. How long we keep data
+We keep your account data until you delete your account. Deleting it removes your login and your entries from the live database. Copies in provider backups and logs expire on the providers' own schedules.
+
+## 7. Your rights
+You can, subject to the law that applies to you:
+- access and download your data (Settings, "Download my data");
+- correct it (edit entries in the app, or contact us);
+- delete it (Settings, "Delete my account");
+- restrict or object to processing, and receive your data in a portable format.
+
+To use any right, contact {{CONTACT_EMAIL}}. We answer within one month, correct inaccurate data within 15 days and, where the right to erasure applies, erase it within 30 days. You can also complain to the Personal Data Protection Agency of North Macedonia (azlp.mk) or, if you live elsewhere, to your local data protection authority, and you can seek a remedy in court.
+
+## 8. Children
+You must be at least {{MIN_AGE}} to use the service. If the law where you live requires a parent or guardian to agree at your age, you need that agreement. If we learn that someone under {{MIN_AGE}} has an account, we delete it.
+
+## 9. Security
+Connections are encrypted, and database rules limit each user to their own records. No online service can promise complete security.
+
+## 10. Changes
+We will post any change here. If a change is significant, we will ask you to review it when you next sign in.

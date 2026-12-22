@@ -2,11 +2,16 @@ import { useCallback, useEffect, useState, useMemo } from 'react';
 import { useCurrency } from '../useCurrency';
 import {
   getSavingsAccounts, addSavingsAccount, updateSavingsAccount, deleteSavingsAccount,
-  getSavingsAccountsTotal, getSavingsTotal,
+  getSavingsTotal, getTransfers, getCurrentMonth, getMonthData,
 } from '../db';
+import TransferForm from '../components/TransferForm';
+import TransferList from '../components/TransferList';
+import RatesCredit from '../components/RatesCredit';
 
 export default function SavingsScreen() {
-  const { fmt, currency, convert } = useCurrency();
+  const { fmt, currency, convert, convertBetween } = useCurrency();
+  const [transfers, setTransfers] = useState([]);
+  const [current, setCurrent] = useState(null);
   const [accounts, setAccounts] = useState([]);
   const [surpluses, setSurpluses] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -17,13 +22,18 @@ export default function SavingsScreen() {
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState('');
 
-    const reload = useCallback(async () => {
-    setLoading(true);
+    // Loading flag starts true, so later reloads refresh in place without a flash.
+  const reload = useCallback(async () => {
     try {
-      const [accs, monthSurpluses] = await Promise.all([
-        getSavingsAccounts(), 
+      const month = await getCurrentMonth();
+      const [accs, monthSurpluses, moves, monthData] = await Promise.all([
+        getSavingsAccounts(),
         getSavingsTotal(),
+        getTransfers(),
+        getMonthData(month.id),
       ]);
+      setTransfers(moves);
+      setCurrent({ id: month.id, ...monthData });
       setAccounts(accs);
       setSurpluses(monthSurpluses || []);
     } catch (err) {
@@ -42,13 +52,34 @@ export default function SavingsScreen() {
     }, 0);
   }, [accounts, convert, currency]);
 
+  // Closed months' leftovers, minus what was moved out, plus what was moved in.
   const monthlySavings = useMemo(() => {
-    return surpluses.reduce((sum, m) => {
-      const incomeTotal = Object.entries(m.incomeTotals || {}).reduce((s, [curr, amt]) => s + convert(amt, curr, currency), 0);
-      const expenseTotal = Object.entries(m.expenseTotals || {}).reduce((s, [curr, amt]) => s + convert(amt, curr, currency), 0);
-      return sum + (incomeTotal - expenseTotal);
+    const sum = (items) => items.reduce((s, r) => s + convert(Number(r.amount), r.currency || 'USD'), 0);
+    const closedIds = new Set(surpluses.map((m) => m.monthId));
+    const leftovers = surpluses.reduce((total, m) => {
+      const incomeTotal = Object.entries(m.incomeTotals || {}).reduce((s, [curr, amt]) => s + convert(amt, curr), 0);
+      const expenseTotal = Object.entries(m.expenseTotals || {}).reduce((s, [curr, amt]) => s + convert(amt, curr), 0);
+      return total + (incomeTotal - expenseTotal);
     }, 0);
-  }, [surpluses, convert, currency]);
+    const movedFromMonths = sum(transfers.filter((t) => closedIds.has(t.month_id)));
+    const movedOut = sum(transfers.filter((t) => t.from_kind === 'rollover'));
+    const movedIn = transfers
+      .filter((t) => t.to_kind === 'rollover')
+      .reduce((s, t) => s + convert(Number(t.to_amount), t.to_currency), 0);
+    return leftovers - movedFromMonths - movedOut + movedIn;
+  }, [surpluses, transfers, convert]);
+
+  const monthAvailable = useMemo(() => {
+    if (!current) return 0;
+    const sum = (items) => items.reduce((s, r) => s + convert(Number(r.amount), r.currency || 'USD'), 0);
+    return sum(current.income) - sum(current.expenses) - sum(transfers.filter((t) => t.month_id === current.id));
+  }, [current, transfers, convert]);
+
+  const accountOptions = accounts.map((a) => ({
+    key: a.id, id: a.id, kind: 'account', label: a.label, currency: a.currency || 'USD', available: Number(a.amount),
+  }));
+  const rolloverOption = { key: 'rollover', kind: 'rollover', label: 'Rolled-over savings', available: monthlySavings };
+  const monthOption = { key: 'month', kind: 'month', label: "This month's income", available: monthAvailable };
 
   useEffect(() => {
     if (editingId) {
@@ -90,6 +121,8 @@ export default function SavingsScreen() {
     reload();
   };
 
+  if (loading) return <div className="screen">Loading…</div>;
+
   return (
     <div className="screen">
       <h1 style={{ fontSize: 22, marginBottom: 2 }}>Savings and Accounts</h1>
@@ -108,6 +141,20 @@ export default function SavingsScreen() {
       <div className="savings-total-row">
         <span className="label">Combined total</span>
         <span className="value">{fmt(monthlySavings + accountsTotal)}</span>
+      </div>
+
+      <div className="section">
+        <h2>Transfer money</h2>
+        <p className="hint">Updates your records only. No real money is moved.</p>
+        <TransferForm
+          sources={[...accountOptions, rolloverOption, monthOption]}
+          destinations={[...accountOptions, rolloverOption]}
+          monthId={current?.id}
+          currency={currency} convert={convert} convertBetween={convertBetween} fmt={fmt}
+          onDone={reload}
+        />
+        {transfers.length > 0 && <div className="sub-title" style={{ marginTop: 14 }}>Recent transfers</div>}
+        <TransferList transfers={transfers.slice(0, 10)} onChange={reload} />
       </div>
 
       <div className="section">
@@ -149,6 +196,7 @@ export default function SavingsScreen() {
         {editingId && <button className="cancel-edit" onClick={resetForm}>Cancel edit</button>}
         {!!error && <p className="error-text">{error}</p>}
       </div>
+      <RatesCredit />
     </div>
   );
 }

@@ -155,3 +155,15 @@ button, input { font-family: inherit; }
 
 .auth-footer { position: absolute; bottom: 20px; font-size: 12px; color: #8A897F; }
 
+
+.entry-date { font-size: 11px; color: #8A897F; margin-right: 8px; font-variant-numeric: tabular-nums; }
+.entry-row .entry-main { flex: 1; font-size: 13px; }
+.select-label { display: block; font-size: 12px; color: #6B6A63; margin-top: 8px; }
+.select-label select { display: block; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid #D8D4C7; border-radius: 8px; background: #FCFBF8; font-size: 14px; }
+.fixed-currency { align-self: center; font-size: 13px; color: #6B6A63; }
+.consent { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: #6B6A63; margin: 8px 0 12px; }
+.legal-links { font-size: 12px; text-align: center; margin: 10px 0; color: #8A897F; }
+.legal-links a, .consent a, .legal-page a { color: #2F6F5E; }
+.legal-page { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; font-size: 14px; line-height: 1.55; }
+.legal-page h1 { font-size: 24px; }
+.legal-page h2 { font-size: 16px; margin-top: 24px; }
