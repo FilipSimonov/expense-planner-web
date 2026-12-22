@@ -135,7 +135,7 @@ export default function AuthScreen() {
         </p>
         <LegalLinks />
       </div>
-      <div className="auth-footer">made by Filip and his local LLM</div>
+      <div className="auth-footer">Created by Filip with the help of Ivona, Claude and a local LLM</div>
     </div>
   );
 }

@@ -18,6 +18,11 @@ export default function SettingsScreen() {
         <p className="hint">Contact: {LEGAL.CONTACT_EMAIL}</p>
         <LegalLinks />
       </div>
+      <div className="section" style={{ textAlign: 'center' }}>
+        <h2>Thank you 💚</h2>
+        <p>Thank you to Ivona, our Dev and QA in one!</p>
+        <p className="hint">Created by Filip with the help of Ivona, Claude and a local LLM</p>
+      </div>
     </div>
   );
 }
