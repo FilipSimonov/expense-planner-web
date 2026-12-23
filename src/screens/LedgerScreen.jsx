@@ -371,8 +371,9 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
               <EntryLabel
                 title={item.kind === 'income' ? incomeLabel(item.category)
                   : item.kind === 'expense' ? expenseLabel(item.category)
-                  : `→ ${accountLabel(accounts.find((a) => a.id === item.to_account_id)?.label || '')}`}
+                  : accountLabel(accounts.find((a) => a.id === item.to_account_id)?.label || '')}
                 note={item.note}
+                detail={item.kind === 'transfer' ? 'Move from income' : undefined}
               />
               <span className="row-right">
                 <span style={{ color: { income: '#3B6D11', expense: '#993C1D', transfer: '#2F6F5E' }[item.kind] }}>
@@ -406,7 +407,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
               <div className="sub-title">Waiting for income</div>
               {waitingItems.map((item) => (
                 <div key={item.id} className="entry-row">
-                  <EntryLabel repeats title={`→ ${accountLabel(accounts.find((a) => a.id === item.to_account_id)?.label || '')}`} />
+                  <EntryLabel repeats title={accountLabel(accounts.find((a) => a.id === item.to_account_id)?.label || '')} detail="Move from income" />
                   <span className="row-right">
                     <span>{fmt(item.amount, item.currency || 'USD')}</span>
                     <button className="chip" disabled={savingRecurring} onClick={() => skipWaiting(item.id)}>Skip this month</button>
