@@ -214,3 +214,5 @@ button, input { font-family: inherit; }
 .entry-row, .entry-row .entry-main, .entry-row button.entry-main { font-size: 14px; }
 .month-header { gap: 10px; }
 .month-header .net { flex: none; white-space: nowrap; }
+/* The note is now the top line: keep a long one to two lines. */
+.entry-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

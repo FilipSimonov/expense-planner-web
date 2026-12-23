@@ -27,7 +27,7 @@ export default function TransferList({ transfers, onChange }) {
             date={t.created_at}
             repeats={!!t.recurring_id}
             title={`→ ${transferLabel(t.to_kind, t.to_label)}`}
-            note={`from ${transferLabel(t.from_kind, t.from_label)}`}
+            detail={`from ${transferLabel(t.from_kind, t.from_label)}`}
           />
           <span className="row-right">
             <span>{money(t.amount, t.currency)}</span>
