@@ -16,8 +16,8 @@ import TransferForm from '../components/TransferForm';
 import TransferList from '../components/TransferList';
 import RatesCredit from '../components/RatesCredit';
 import LoadError from '../components/LoadError';
+import EntryLabel from '../components/EntryLabel';
 import { useAction } from '../useAction';
-import { formatDayMonth } from '../formatDate';
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES as CATEGORIES, incomeLabel, expenseLabel, accountLabel, MONTH_LABEL } from '../categories';
 
 
@@ -288,7 +288,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
         {income.length === 0 && <p className="empty">No income logged yet.</p>}
         {income.map((item) => (
           <button key={item.id} className="row-item" onClick={() => onStartEditIncome(item)}>
-            <span><span className="entry-date">{formatDayMonth(item.created_at)}</span>{item.recurring_id && <span className="recurring-mark" title="Repeats every month">↻</span>}{incomeLabel(item.category)}{item.source ? ` — ${item.source}` : ''}</span>
+            <EntryLabel date={item.created_at} repeats={!!item.recurring_id} title={incomeLabel(item.category)} note={item.source} />
             <span className="row-right">
               <span>{fmt(item.amount, item.currency || 'USD')}</span>
               <span
@@ -328,7 +328,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
         {expenses.length === 0 && <p className="empty">No expenses logged yet.</p>}
         {expenses.map((item) => (
           <button key={item.id} className="row-item" onClick={() => onStartEditExpense(item)}>
-            <span><span className="entry-date">{formatDayMonth(item.created_at)}</span>{item.recurring_id && <span className="recurring-mark" title="Repeats every month">↻</span>}{expenseLabel(item.category)}{item.note ? ` — ${item.note}` : ''}</span>
+            <EntryLabel date={item.created_at} repeats={!!item.recurring_id} title={expenseLabel(item.category)} note={item.note} />
             <span className="row-right">
               <span>{fmt(item.amount, item.currency || 'USD')}</span>
               <span
@@ -368,12 +368,12 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
           <p className="hint">Added automatically to each new month; moves wait until the income covers them. Deleting one here doesn't remove entries already added.</p>
           {sortedRecurring.map((item) => (
             <div key={item.id} className={`row-item recurring-row ${item.active ? '' : 'paused'}`}>
-              <span>
-                {item.kind === 'income' && incomeLabel(item.category)}
-                {item.kind === 'expense' && expenseLabel(item.category)}
-                {item.kind === 'transfer' && `→ ${accountLabel(accounts.find((a) => a.id === item.to_account_id)?.label || '')}`}
-                {item.note ? ` — ${item.note}` : ''}
-              </span>
+              <EntryLabel
+                title={item.kind === 'income' ? incomeLabel(item.category)
+                  : item.kind === 'expense' ? expenseLabel(item.category)
+                  : `→ ${accountLabel(accounts.find((a) => a.id === item.to_account_id)?.label || '')}`}
+                note={item.note}
+              />
               <span className="row-right">
                 <span style={{ color: { income: '#3B6D11', expense: '#993C1D', transfer: '#2F6F5E' }[item.kind] }}>
                   {{ income: '+', expense: '−', transfer: '' }[item.kind]}{fmt(item.amount, item.currency || 'USD')}
@@ -406,7 +406,7 @@ export default function LedgerScreen({ selectedMonth, onMonthClosed }) {
               <div className="sub-title">Waiting for income</div>
               {waitingItems.map((item) => (
                 <div key={item.id} className="entry-row">
-                  <span className="entry-main">↻ → {accountLabel(accounts.find((a) => a.id === item.to_account_id)?.label || '')}</span>
+                  <EntryLabel repeats title={`→ ${accountLabel(accounts.find((a) => a.id === item.to_account_id)?.label || '')}`} />
                   <span className="row-right">
                     <span>{fmt(item.amount, item.currency || 'USD')}</span>
                     <button className="chip" disabled={savingRecurring} onClick={() => skipWaiting(item.id)}>Skip this month</button>

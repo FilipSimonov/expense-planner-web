@@ -9,6 +9,7 @@ import TransferForm from '../components/TransferForm';
 import TransferList from '../components/TransferList';
 import RatesCredit from '../components/RatesCredit';
 import LoadError from '../components/LoadError';
+import EntryLabel from '../components/EntryLabel';
 import { useAction } from '../useAction';
 import { currencyLabel } from '../currency';
 import {
@@ -193,7 +194,7 @@ export default function SavingsScreen() {
             <h3 style={{ fontSize: 14, color: '#888', marginBottom: 8, textTransform: 'uppercase' }}>{currencyLabel(curr)}</h3>
             {items.map((item) => (
               <button key={item.id} className="row-item" onClick={() => onStartEdit(item)}>
-                <span>{accountLabel(item.label)}</span>
+                <EntryLabel title={accountLabel(item.label)} />
                 <span className="row-right">
                   <span>{fmt(item.amount, item.currency || curr)}</span>
                   <span role="button" tabIndex={0} className="remove-btn" onClick={(e) => { e.stopPropagation(); onDelete(item); }}>×</span>

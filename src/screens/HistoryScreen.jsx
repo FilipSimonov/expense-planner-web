@@ -7,8 +7,8 @@ import {
   getExpensesForMonth, updateExpense, deleteExpense,
   reopenMonth, getTransfers,
 } from '../db';
-import { formatDayMonth } from '../formatDate';
 import LoadError from '../components/LoadError';
+import EntryLabel from '../components/EntryLabel';
 import { useAction } from '../useAction';
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, incomeLabel, expenseLabel, transferLabel } from '../categories';
 import { CURRENCY_CODES } from '../currency';
@@ -172,7 +172,7 @@ export default function HistoryScreen({ onReopenMonth }) {
                       </div>
                     ) : (
                       <div className="entry-row">
-                        <button className="entry-main" onClick={() => startEditIncome(row)}>{incomeLabel(row.category)}{row.source ? ` — ${row.source}` : ''}</button>
+                        <button className="entry-main" onClick={() => startEditIncome(row)}><EntryLabel date={row.created_at} title={incomeLabel(row.category)} note={row.source} /></button>
                         <span className="row-right">
                           <span>{fmt(row.amount, row.currency)}</span>
                           <span role="button" tabIndex={0} className="remove-btn" onClick={() => removeEntry(item.id, 'income', row)}>×</span>
@@ -202,7 +202,7 @@ export default function HistoryScreen({ onReopenMonth }) {
                       </div>
                     ) : (
                       <div className="entry-row">
-                        <button className="entry-main" onClick={() => startEditExpense(row)}><span className="entry-date">{formatDayMonth(row.created_at)}</span>{expenseLabel(row.category)}{row.note ? ` — ${row.note}` : ''}</button>
+                        <button className="entry-main" onClick={() => startEditExpense(row)}><EntryLabel date={row.created_at} title={expenseLabel(row.category)} note={row.note} /></button>
                         <span className="row-right">
                           <span>{fmt(row.amount, row.currency)}</span>
                           <span role="button" tabIndex={0} className="remove-btn" onClick={() => removeEntry(item.id, 'expense', row)}>×</span>
@@ -214,8 +214,8 @@ export default function HistoryScreen({ onReopenMonth }) {
                 {moved.length > 0 && <div className="sub-title" style={{ marginTop: 10 }}>Moved to accounts</div>}
                 {moved.map((t) => (
                   <div key={t.id} className="entry-row">
-                    <span className="entry-main"><span className="entry-date">{formatDayMonth(t.created_at)}</span>{transferLabel(t.to_kind, t.to_label)}</span>
-                    <span>{fmt(t.amount, t.currency)}</span>
+                    <EntryLabel date={t.created_at} title={transferLabel(t.to_kind, t.to_label)} />
+                    <span className="row-right">{fmt(t.amount, t.currency)}</span>
                   </div>
                 ))}
                 {editing && <button className="cancel-edit" onClick={cancelEdit}>Cancel edit</button>}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { deleteTransfer } from '../db';
-import { formatDayMonth } from '../formatDate';
+import EntryLabel from './EntryLabel';
 import { transferLabel } from '../categories';
 
 const money = (n, c) => `${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${c}`;
@@ -23,11 +23,12 @@ export default function TransferList({ transfers, onChange }) {
     <>
       {transfers.map((t) => (
         <div key={t.id} className="entry-row">
-          <span className="entry-main">
-            <span className="entry-date">{formatDayMonth(t.created_at)}</span>
-            {t.recurring_id && <span className="recurring-mark" title="Repeats every month">↻</span>}
-            {transferLabel(t.from_kind, t.from_label)} → {transferLabel(t.to_kind, t.to_label)}
-          </span>
+          <EntryLabel
+            date={t.created_at}
+            repeats={!!t.recurring_id}
+            title={`→ ${transferLabel(t.to_kind, t.to_label)}`}
+            note={`from ${transferLabel(t.from_kind, t.from_label)}`}
+          />
           <span className="row-right">
             <span>{money(t.amount, t.currency)}</span>
             <button className="remove-btn" aria-label="Undo transfer" onClick={() => undo(t)}>×</button>
